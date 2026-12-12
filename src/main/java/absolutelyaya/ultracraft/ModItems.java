@@ -24,7 +24,7 @@ public class ModItems
 	public static final CreativeTabs TAB = new CreativeTabs("ultracraft")
 	{
 		@Override
-		public ItemStack getTabIconItem()
+		public ItemStack createIcon()
 		{
 			return new ItemStack(PIERCER);
 		}
@@ -33,7 +33,7 @@ public class ModItems
 	static
 	{
 		COIN.setRegistryName(Ultracraft.MODID, "coin");
-		COIN.setUnlocalizedName(Ultracraft.MODID + ".coin");
+		COIN.setTranslationKey(Ultracraft.MODID + ".coin");
 		COIN.setCreativeTab(TAB);
 		for(ItemRevolver r : REVOLVERS)
 			r.setCreativeTab(TAB);

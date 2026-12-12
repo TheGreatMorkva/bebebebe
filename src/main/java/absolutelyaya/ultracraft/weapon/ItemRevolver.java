@@ -41,7 +41,7 @@ public class ItemRevolver extends Item implements IAnimatable
 		this.kind = kind;
 		this.alt = alt;
 		setRegistryName(Ultracraft.MODID, name);
-		setUnlocalizedName(Ultracraft.MODID + "." + name);
+		setTranslationKey(Ultracraft.MODID + "." + name);
 		setMaxStackSize(1);
 	}
 	

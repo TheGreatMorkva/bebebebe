@@ -98,7 +98,7 @@ public class Hitscan
 	{
 		if(e instanceof EntityThrownCoin)
 			return !((EntityThrownCoin)e).isUsed();
-		if(!(e instanceof EntityLivingBase) || e.isDead || e.isSpectator())
+		if(!(e instanceof EntityLivingBase) || e.isDead || (e instanceof EntityPlayer && ((EntityPlayer)e).isSpectator()))
 			return false;
 		return ((EntityLivingBase)e).getHealth() > 0f;
 	}
@@ -201,7 +201,7 @@ public class Hitscan
 	void explode(World w, Vec3d at)
 	{
 		if(w instanceof WorldServer)
-			((WorldServer)w).spawnParticle(EnumParticleTypes.EXPLOSION_LARGE, at.x, at.y, at.z, 1, 0, 0, 0, 0);
+			((WorldServer)w).spawnParticle(EnumParticleTypes.EXPLOSION_LARGE, at.x, at.y, at.z, 1, 0.0, 0.0, 0.0, 0.0, new int[0]);
 		w.playSound(null, at.x, at.y, at.z, SoundEvents.ENTITY_GENERIC_EXPLODE, SoundCategory.PLAYERS, 0.35f, 1.6f);
 	}
 	

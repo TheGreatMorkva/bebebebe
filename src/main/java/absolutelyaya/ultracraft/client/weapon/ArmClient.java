@@ -5,6 +5,7 @@ import absolutelyaya.ultracraft.net.PunchMsg;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.entity.EntityPlayerSP;
 import net.minecraft.client.renderer.GlStateManager;
+import net.minecraft.client.renderer.entity.Render;
 import net.minecraft.client.renderer.entity.RenderPlayer;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.IProjectile;
@@ -103,7 +104,8 @@ public class ArmClient
 		GlStateManager.rotate(200f, 1f, 0f, 0f);
 		GlStateManager.rotate(f * -135f, 0f, 1f, 0f);
 		GlStateManager.translate(f * 5.6f, 0f, 0f);
-		RenderPlayer renderer = (RenderPlayer)mc.getRenderManager().getEntityRenderObject(p);
+		Render<?> found = mc.getRenderManager().getEntityRenderObject(p);
+		RenderPlayer renderer = (RenderPlayer)found;
 		GlStateManager.disableCull();
 		if(right)
 			renderer.renderRightArm(p);
