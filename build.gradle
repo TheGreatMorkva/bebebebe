@@ -2,10 +2,10 @@ buildscript {
     repositories {
         mavenCentral()
         maven { name = 'forge'; url = 'https://maven.minecraftforge.net' }
-        maven { name = 'forge-old'; url = 'https://files.minecraftforge.net/maven' }
     }
     dependencies {
-        classpath 'net.minecraftforge.gradle:ForgeGradle:3.+'
+        // Для 1.12.2 используйте именно ветку 3.x
+        classpath 'net.minecraftforge.gradle:ForgeGradle:3.0.197' // или 3.+
     }
 }
 apply plugin: 'net.minecraftforge.gradle'
@@ -18,17 +18,28 @@ sourceCompatibility = targetCompatibility = '1.8'
 compileJava.options.encoding = 'UTF-8'
 
 minecraft {
-    version = "1.12.2-14.23.5.2860"
+    // В FG3 версия Forge указывается не здесь, а в блоке dependencies ниже.
+    // Здесь только настройки маппингов и директории для запуска.
     runDir = "run"
-    mappings = "stable_39"
+    
+    // Новый синтаксис для маппингов stable_39
+    mappings channel: 'stable', version: '39-1.12'
+}
+
+dependencies {
+    // Версия Forge указывается здесь как зависимость Minecraft
+    minecraft 'net.minecraftforge:forge:1.12.2-14.23.5.2860'
 }
 
 processResources {
     inputs.property "version", project.version
-    inputs.property "mcversion", project.minecraft.version
+    // В FG3 project.minecraft.version может не существовать, поэтому указываем версию MC напрямую
+    inputs.property "mcversion", "1.12.2"
+
     from(sourceSets.main.resources.srcDirs) {
         include 'mcmod.info'
-        expand 'version': project.version, 'mcversion': project.minecraft.version
+        // Заменяем плейсхолдеры в mcmod.info
+        expand 'version': project.version, 'mcversion': "1.12.2"
     }
     from(sourceSets.main.resources.srcDirs) {
         exclude 'mcmod.info'
