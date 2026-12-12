@@ -18,14 +18,26 @@ sourceCompatibility = targetCompatibility = '1.8'
 compileJava.options.encoding = 'UTF-8'
 
 minecraft {
-    // В FG3 версия Forge указывается не здесь, а в блоке dependencies ниже.
-    // Здесь только настройки маппингов и директории для запуска.
-    runDir = "run"
+    // runDir = "run"  // <-- эту строку нужно УДАЛИТЬ
     
-    // Новый синтаксис для маппингов stable_39
     mappings channel: 'stable', version: '39-1.12'
-}
 
+    // Добавьте этот блок для настройки директорий запуска
+    runs {
+        client {
+            workingDirectory project.file('run')
+            // Рекомендуемые настройки логирования для среды разработки
+            property 'forge.logging.markers', 'SCAN,REGISTRIES,REGISTRYDUMP'
+            property 'forge.logging.console.level', 'debug'
+        }
+
+        server {
+            workingDirectory project.file('run')
+            property 'forge.logging.markers', 'SCAN,REGISTRIES,REGISTRYDUMP'
+            property 'forge.logging.console.level', 'debug'
+        }
+    }
+}
 dependencies {
     // Версия Forge указывается здесь как зависимость Minecraft
     minecraft 'net.minecraftforge:forge:1.12.2-14.23.5.2860'
