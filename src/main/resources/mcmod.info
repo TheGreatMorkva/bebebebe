@@ -1,0 +1,9 @@
+[{
+  "modid": "ultracraft",
+  "name": "Ultracraft (1.12.2 port)",
+  "description": "Порт High Velocity Mode (мувмент) из Ultracraft by Absolutelyaya. Код под MIT, ассеты под CC-BY-NC 4.0.",
+  "version": "${version}",
+  "mcversion": "${mcversion}",
+  "authorList": ["Absolutelyaya (оригинал)"],
+  "url": "https://github.com/absolutelyaya/ultracraft"
+}]
