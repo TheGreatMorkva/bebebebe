@@ -2,6 +2,8 @@ package absolutelyaya.ultracraft.client.gui;
 
 import absolutelyaya.ultracraft.HivelData;
 import absolutelyaya.ultracraft.client.ClientConfig;
+import absolutelyaya.ultracraft.weapon.ItemRevolver;
+import absolutelyaya.ultracraft.weapon.WeaponData;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.entity.EntityPlayerSP;
 import net.minecraft.client.gui.ScaledResolution;
@@ -111,7 +113,39 @@ public class UltraHud
 		drawItem(mc, p.inventory.getStackInSlot(sel), 12, 4, 1.5f);
 		RenderHelper.disableStandardItemLighting();
 		GlStateManager.disableRescaleNormal();
+		renderWeaponInfo(mc, p, sel);
 		GlStateManager.popMatrix();
+	}
+	
+	/** Счётчик монет/зарядов над выбранным револьвером и полоска отката выстрела. */
+	void renderWeaponInfo(Minecraft mc, EntityPlayerSP p, int sel)
+	{
+		ItemStack st = p.inventory.getStackInSlot(sel);
+		if(!(st.getItem() instanceof ItemRevolver))
+			return;
+		ItemRevolver r = (ItemRevolver)st.getItem();
+		WeaponData wd = WeaponData.of(p);
+		String text = r.kind == ItemRevolver.Kind.MARKSMAN ? "\u00a76" + wd.coins : r.kind == ItemRevolver.Kind.SHARPSHOOTER ? "\u00a7c" + wd.charges : null;
+		GlStateManager.enableBlend();
+		if(text != null)
+			mc.fontRenderer.drawStringWithShadow(text, 24 - mc.fontRenderer.getStringWidth(text) / 2f, 31, 0xFFFFFF);
+		float cd = wd.primaryProgress();
+		if(cd > 0f)
+		{
+			GlStateManager.disableTexture2D();
+			GlStateManager.color(0.16f, 0.8f, 0.87f, 0.9f);
+			Tessellator t = Tessellator.getInstance();
+			BufferBuilder b = t.getBuffer();
+			b.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION);
+			float w = 44 * (1f - cd);
+			b.pos(2, 29, 0).endVertex();
+			b.pos(2, 31, 0).endVertex();
+			b.pos(2 + w, 31, 0).endVertex();
+			b.pos(2 + w, 29, 0).endVertex();
+			t.draw();
+			GlStateManager.enableTexture2D();
+			GlStateManager.color(1f, 1f, 1f, 1f);
+		}
 	}
 	
 	void drawItem(Minecraft mc, ItemStack s, float x, float y, float scale)

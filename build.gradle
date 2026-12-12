@@ -10,7 +10,7 @@ buildscript {
 }
 apply plugin: 'net.minecraftforge.gradle'
 
-version = "0.1.0"
+version = "0.3.0"
 group = "absolutelyaya.ultracraft"
 archivesBaseName = "ultracraft-1.12.2"
 
@@ -38,7 +38,15 @@ minecraft {
         }
     }
 }
+repositories {
+    mavenCentral()
+    maven { url 'https://dl.cloudsmith.io/public/geckolib3/geckolib/maven/' }
+    maven { url 'https://maven.enginehub.org/repo/' }
+}
+
 dependencies {
+    // GeckoLib 3 для 1.12.2: модели и анимации револьверов (в jar не включается, нужен в mods)
+    implementation fg.deobf('software.bernie.geckolib:geckolib-forge-1.12.2:3.0.31')
     // Версия Forge указывается здесь как зависимость Minecraft
     minecraft 'net.minecraftforge:forge:1.12.2-14.23.5.2860'
 }

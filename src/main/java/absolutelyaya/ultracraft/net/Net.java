@@ -15,5 +15,10 @@ public class Net
 		CH.registerMessage(StateMsg.Handler.class, StateMsg.class, 0, Side.SERVER);
 		CH.registerMessage(DashMsg.Handler.class, DashMsg.class, 1, Side.SERVER);
 		CH.registerMessage(SlamMsg.Handler.class, SlamMsg.class, 2, Side.SERVER);
+		CH.registerMessage(FireMsg.Handler.class, FireMsg.class, 3, Side.SERVER);
+		CH.registerMessage(CycleMsg.Handler.class, CycleMsg.class, 4, Side.SERVER);
+		CH.registerMessage(PunchMsg.Handler.class, PunchMsg.class, 5, Side.SERVER);
+		CH.registerMessage(BeamMsg.Handler.class, BeamMsg.class, 6, Side.CLIENT);
+		CH.registerMessage(WeaponSyncMsg.Handler.class, WeaponSyncMsg.class, 7, Side.CLIENT);
 	}
 }
