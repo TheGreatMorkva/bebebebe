@@ -55,7 +55,7 @@ public class SlamMsg implements IMessage
 				float f = HivelConfig.slamDamageMargin;
 				AxisAlignedBB bb = p.getEntityBoundingBox();
 				DamageSource src = new EntityDamageSource("ultracraft.slam", p);
-				for(Entity e : p.world.getEntitiesWithinAABBExcludingEntity(p, bb.expand(f, 1f, f).offset(0, -0.5, 0)))
+				for(Entity e : p.world.getEntitiesWithinAABBExcludingEntity(p, bb.grow(f, 1f, f).offset(0, -0.5, 0)))
 				{
 					if(!(e instanceof EntityItem))
 						e.attackEntityFrom(src, d.slamDamageCooldown > 0 ? 1 : 6);
@@ -64,7 +64,7 @@ public class SlamMsg implements IMessage
 				if(!m.strong)
 					return;
 				f = HivelConfig.strongSlamImpactMargin;
-				for(Entity e : p.world.getEntitiesWithinAABBExcludingEntity(p, bb.expand(f, 0.5f, f)))
+				for(Entity e : p.world.getEntitiesWithinAABBExcludingEntity(p, bb.grow(f, 0.5f, f)))
 				{
 					if(e instanceof EntityLivingBase)
 					{

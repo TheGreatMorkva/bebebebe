@@ -278,8 +278,8 @@ final class ClientMovement
 		
 		//скольжение по стене
 		AxisAlignedBB bb = p.getEntityBoundingBox();
-		List<AxisAlignedBB> walls = new ArrayList<>(w.getCollisionBoxes(p, bb.expand(0.1, 0, 0))); //оси X и Z проверяются отдельно, чтобы не ловить диагонали
-		walls.addAll(w.getCollisionBoxes(p, bb.expand(0, 0, 0.1)));
+		List<AxisAlignedBB> walls = new ArrayList<>(w.getCollisionBoxes(p, bb.grow(0.1, 0, 0))); //оси X и Z проверяются отдельно, чтобы не ловить диагонали
+		walls.addAll(w.getCollisionBoxes(p, bb.grow(0, 0, 0.1)));
 		boolean touchingWall = !walls.isEmpty();
 		if(!d.slamming && !d.sliding && touchingWall && !grounded)
 			p.motionY = Math.max(p.motionY, -HivelConfig.wallSlideVelocity);
