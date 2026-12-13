@@ -25,7 +25,7 @@ import software.bernie.geckolib3.core.manager.AnimationData;
 import software.bernie.geckolib3.core.manager.AnimationFactory;
 
 /** Револьвер: Piercer / Marksman / Sharpshooter и их альтернативные (slab) варианты. */
-public class ItemRevolver extends Item implements IAnimatable
+public class ItemRevolver extends Item implements IAnimatable, IWeapon
 {
 	public enum Kind { PIERCER, MARKSMAN, SHARPSHOOTER }
 	
@@ -131,7 +131,7 @@ public class ItemRevolver extends Item implements IAnimatable
 		{
 			w.playSound(null, p.posX, p.posY, p.posZ, SoundEvents.ENTITY_FIREWORK_LARGE_BLAST, SoundCategory.PLAYERS, 1f, pitch);
 			p.getCooldownTracker().setCooldown(this, alt ? 100 : 50);
-			Hitscan s = Hitscan.basic(p, Hitscan.PIERCE, alt ? 6 * 2.5f : 2f).explosion(2f).charged();
+			Hitscan s = Hitscan.basic(p, Hitscan.PIERCE, alt ? 6 * 2.5f : 2f).charged();
 			if(alt)
 			{
 				s.semiPierce(4, 2.5f);
@@ -155,7 +155,7 @@ public class ItemRevolver extends Item implements IAnimatable
 				d.setPrimaryCooldown(20);
 			}
 			int bounces = alt ? 3 : (int)Math.ceil(Math.min((used - 20) / 20f, 1f) * 3);
-			Hitscan.performBouncing(Hitscan.basic(p, Hitscan.SHARPSHOOTER, alt ? 5f : 2f).explosion(1.5f).maxHits(Integer.MAX_VALUE)
+			Hitscan.performBouncing(Hitscan.basic(p, Hitscan.SHARPSHOOTER, alt ? 5f : 2f).maxHits(Integer.MAX_VALUE)
 											.bounces(bounces).autoAim(45f).charged());
 		}
 	}
@@ -172,7 +172,7 @@ public class ItemRevolver extends Item implements IAnimatable
 		{
 			w.playSound(null, p.posX, p.posY, p.posZ, SoundEvents.ENTITY_FIREWORK_LARGE_BLAST_FAR, SoundCategory.PLAYERS, 0.9f, pitch);
 			w.playSound(null, p.posX, p.posY, p.posZ, SoundEvents.ENTITY_EXPERIENCE_ORB_PICKUP, SoundCategory.PLAYERS, 0.8f, 0.85f);
-			Hitscan s = Hitscan.basic(p, Hitscan.SLAB, 5f).semiPierce(2, 2.5f).explosion(2f).alternate();
+			Hitscan s = Hitscan.basic(p, Hitscan.SLAB, 5f).semiPierce(2, 2.5f).alternate();
 			if(kind == Kind.MARKSMAN)
 				s.resetHammers();
 			s.perform();

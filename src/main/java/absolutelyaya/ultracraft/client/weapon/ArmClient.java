@@ -1,5 +1,7 @@
 package absolutelyaya.ultracraft.client.weapon;
 
+import absolutelyaya.ultracraft.HivelData;
+import absolutelyaya.ultracraft.client.anim.PlayerAnims;
 import absolutelyaya.ultracraft.net.Net;
 import absolutelyaya.ultracraft.net.PunchMsg;
 import net.minecraft.client.Minecraft;
@@ -31,6 +33,9 @@ public class ArmClient
 		if(p == null || p.isSpectator() || punching)
 			return false;
 		start();
+		boolean flip = p.getPrimaryHand() == EnumHandSide.LEFT;
+		boolean sliding = HivelData.of(p).isSliding();
+		PlayerAnims.play(p, sliding ? (flip ? PlayerAnims.SLIDE_PUNCH_FLIPPED : PlayerAnims.SLIDE_PUNCH) : (flip ? PlayerAnims.PUNCH_FLIPPED : PlayerAnims.PUNCH), 0);
 		RayTraceResult r = mc.objectMouseOver;
 		int id = -1;
 		if(r != null && r.typeOfHit == RayTraceResult.Type.ENTITY && r.entityHit != null && !(r.entityHit instanceof IProjectile))

@@ -1,6 +1,7 @@
 package absolutelyaya.ultracraft.client;
 
 import absolutelyaya.ultracraft.HivelData;
+import absolutelyaya.ultracraft.weapon.IWeapon;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.entity.EntityPlayerSP;
 import net.minecraft.util.text.TextComponentTranslation;
@@ -14,8 +15,17 @@ public class ClientEvents
 	@SubscribeEvent
 	public void onInput(InputUpdateEvent e)
 	{
-		if(e.getEntityPlayer() instanceof EntityPlayerSP)
-			ClientMovement.onInput((EntityPlayerSP)e.getEntityPlayer(), e.getMovementInput());
+		if(!(e.getEntityPlayer() instanceof EntityPlayerSP))
+			return;
+		EntityPlayerSP p = (EntityPlayerSP)e.getEntityPlayer();
+		ClientMovement.onInput(p, e.getMovementInput());
+		//ванильное замедление при использовании предмета (x0.2) применяется уже после этого события,
+		//поэтому для оружия мода заранее умножаем ввод на 5 - итоговая скорость остаётся нормальной
+		if(p.isHandActive() && !p.isRiding() && p.getActiveItemStack().getItem() instanceof IWeapon)
+		{
+			e.getMovementInput().moveStrafe *= 5f;
+			e.getMovementInput().moveForward *= 5f;
+		}
 	}
 	
 	@SubscribeEvent

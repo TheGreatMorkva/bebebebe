@@ -6,6 +6,8 @@ import absolutelyaya.ultracraft.client.weapon.ArmClient;
 import absolutelyaya.ultracraft.client.weapon.BeamRenderer;
 import absolutelyaya.ultracraft.client.weapon.RevolverRenderer;
 import absolutelyaya.ultracraft.client.weapon.WeaponClient;
+import absolutelyaya.ultracraft.client.weapon.WeaponHand;
+import absolutelyaya.ultracraft.client.anim.PlayerAnims;
 import absolutelyaya.ultracraft.weapon.EntityThrownCoin;
 import absolutelyaya.ultracraft.weapon.ItemRevolver;
 import net.minecraft.client.Minecraft;
@@ -45,6 +47,8 @@ public class ClientInit
 		MinecraftForge.EVENT_BUS.register(new UltraHud());
 		MinecraftForge.EVENT_BUS.register(new WeaponClient());
 		MinecraftForge.EVENT_BUS.register(new ArmClient());
+		MinecraftForge.EVENT_BUS.register(new WeaponHand());
+		MinecraftForge.EVENT_BUS.register(new PlayerAnims());
 		MinecraftForge.EVENT_BUS.register(new BeamRenderer());
 		MinecraftForge.EVENT_BUS.register(new ClientInit());
 		RevolverRenderer renderer = new RevolverRenderer();

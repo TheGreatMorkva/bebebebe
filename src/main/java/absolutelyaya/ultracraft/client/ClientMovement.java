@@ -3,6 +3,7 @@ package absolutelyaya.ultracraft.client;
 import absolutelyaya.ultracraft.HivelCommon;
 import absolutelyaya.ultracraft.HivelConfig;
 import absolutelyaya.ultracraft.HivelData;
+import absolutelyaya.ultracraft.client.anim.PlayerAnims;
 import absolutelyaya.ultracraft.net.DashMsg;
 import absolutelyaya.ultracraft.net.Net;
 import absolutelyaya.ultracraft.net.SlamMsg;
@@ -152,6 +153,7 @@ final class ClientMovement
 			d.setIgnoreSlowdown(p, true);
 			slideVelocity = HivelConfig.dashVelocity;
 			blockVanillaJump = 2;
+			PlayerAnims.play(p, inForward >= 0 ? PlayerAnims.DASH_FORWARD : PlayerAnims.DASH_BACK, 5);
 		}
 		//конец рывка
 		if(d.wasDashing() && !d.isDashing())
@@ -179,6 +181,7 @@ final class ClientMovement
 				strongSlam = true;
 				d.sliding = false;
 				d.ignoreSlowdown = false;
+				PlayerAnims.play(p, PlayerAnims.SLAM_LOOP, 5);
 			}
 			else if(!jumping && !d.isDashing() && !d.sliding) //старт слайда, если возможно
 			{
@@ -187,7 +190,10 @@ final class ClientMovement
 				setSliding(p, d, (isGrounded(p, HivelConfig.slideStartGroundTolerance) || p.collidedVertically) && isUnSolid(p.world, pos), d.sliding);
 			}
 			else if(d.sliding)
+			{
 				d.sliding = false;
+				PlayerAnims.play(p, PlayerAnims.STOP_SLIDE, 0);
+			}
 		}
 		if(strongSlam && !slidePressed)
 			strongSlam = false;
@@ -202,10 +208,14 @@ final class ClientMovement
 				setVel(p, -Math.sin(yaw) * v, jumpVelocity(p) * HivelConfig.slamDiveVerticalVelocityMultiplier, Math.cos(yaw) * v);
 				d.setIgnoreSlowdown(p, true);
 				d.sliding = false;
+				PlayerAnims.play(p, slamStored ? PlayerAnims.SLAMSTORE_DIVE : PlayerAnims.SLAM_DIVE, 0);
 			}
 			else
+			{
+				PlayerAnims.play(p, PlayerAnims.SLAM_JUMP, 0);
 				setVel(p, 0, jumpVelocity(p) * (slamStored ? HivelConfig.slamStoreJumpVelocityMultiplier : HivelConfig.slamJumpVelocityMultiplier)
 						+ slamTicks * HivelConfig.slamTickVelocityBonus, 0);
+			}
 			slamStored = false;
 			slamTicks = 0;
 			blockVanillaJump = 2;
@@ -216,6 +226,7 @@ final class ClientMovement
 			slamStored = false; //как в оригинале: setSlammingClient(false) сбрасывает хранение
 			slamJumpTimer = HivelConfig.slamJumpWindow;
 			curSlamCooldown = HivelConfig.slamCooldown;
+			PlayerAnims.play(p, PlayerAnims.SLAM_IMPACT, 0);
 			slideVelocity = slamStored ? HivelConfig.slamStoreSlideVelocity : HivelConfig.slamSlideVelocity;
 		}
 		//скорость слэма
@@ -345,6 +356,7 @@ final class ClientMovement
 		Net.CH.sendToServer(new DashMsg());
 		if(d.sliding)
 			setSliding(p, d, false, true);
+		PlayerAnims.play(p, inForward >= 0 ? PlayerAnims.DASH_FORWARD : PlayerAnims.DASH_BACK, 5);
 	}
 	
 	/** Направление ввода в мировых координатах (нормализованное, либо нулевое). */
@@ -371,9 +383,14 @@ final class ClientMovement
 			}
 			slideX = dir[0];
 			slideZ = dir[1];
+			PlayerAnims.play(p, PlayerAnims.START_SLIDE, 0);
 		}
 		else if(!sliding && last)
+		{
 			slideVelocity = Math.max(HivelConfig.baseSlideVelocity, slideVelocity * 0.8f);
+			if(!d.wasDashing())
+				PlayerAnims.play(p, PlayerAnims.STOP_SLIDE, 0);
+		}
 		if(!d.wasDashing())
 			slideVelocity = Math.max(HivelConfig.baseSlideVelocity, Math.max((float)Math.sqrt(p.motionX * p.motionX + p.motionZ * p.motionZ), last ? 0f : slideVelocity));
 		else

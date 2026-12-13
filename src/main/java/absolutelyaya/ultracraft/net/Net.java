@@ -20,5 +20,7 @@ public class Net
 		CH.registerMessage(PunchMsg.Handler.class, PunchMsg.class, 5, Side.SERVER);
 		CH.registerMessage(BeamMsg.Handler.class, BeamMsg.class, 6, Side.CLIENT);
 		CH.registerMessage(WeaponSyncMsg.Handler.class, WeaponSyncMsg.class, 7, Side.CLIENT);
+		CH.registerMessage(AnimMsg.Handler.class, AnimMsg.class, 8, Side.SERVER);
+		CH.registerMessage(AnimPlayMsg.Handler.class, AnimPlayMsg.class, 9, Side.CLIENT);
 	}
 }

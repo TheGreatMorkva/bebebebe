@@ -33,6 +33,7 @@ public class WeaponClient
 		WeaponData d = WeaponData.of(p);
 		d.tickClient();
 		ArmClient.tick();
+		WeaponHand.tick(p);
 		if(recoilBack > 0f) //камера возвращается после отдачи
 		{
 			float s = Math.min(recoilBack, 0.25f);
