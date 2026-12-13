@@ -101,6 +101,8 @@ final class ClientMovement
 		{
 			if(d.ignoreSlowdown)
 				d.ignoreSlowdown = false;
+			if(d.sliding || d.slamming)
+				PlayerAnims.stop(p, 6);
 			if(d.sliding)
 				d.sliding = false;
 			if(d.slamming)

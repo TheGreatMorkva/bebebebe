@@ -52,7 +52,11 @@ public class ClientEvents
 			HivelData d = HivelData.of(mc.player);
 			d.enabled = !d.enabled;
 			if(!d.enabled)
+			{
+				if(d.sliding || d.slamming)
+					absolutelyaya.ultracraft.client.anim.PlayerAnims.stop(mc.player, 6);
 				d.sliding = d.slamming = false;
+			}
 			ClientMovement.sendState(d, true);
 			mc.player.sendStatusMessage(new TextComponentTranslation(d.enabled ? "message.ultracraft.hivel_on" : "message.ultracraft.hivel_off"), true);
 		}

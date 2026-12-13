@@ -60,6 +60,8 @@ public class PlayerAnims
 	static final Map<UUID, Active> ACTIVE = new HashMap<>();
 	static int clock;
 	static EntityPlayer pushedFor;
+	/** Сколько тиков анимация плавно возвращает тело в обычную позу после окончания или остановки. */
+	static final int FADE_OUT = 6;
 	
 	static final class Active
 	{
@@ -67,7 +69,8 @@ public class PlayerAnims
 		final AnimData anim;
 		final int start, fade;
 		final Active prev;
-		int noSlideTicks;
+		int idle;
+		int endAt = -1, fadeOut = FADE_OUT; //endAt: тик (от старта), с которого идёт плавное завершение
 		
 		Active(int id, AnimData anim, int start, int fade, Active prev)
 		{
@@ -113,17 +116,43 @@ public class PlayerAnims
 		Net.CH.sendToServer(new AnimMsg(id, fade));
 	}
 	
-	/** Запуск только на этом клиенте (для чужих игроков по пакету). id &lt; 0 останавливает анимацию. */
+	/** Плавно завершает текущую анимацию (и у остальных игроков). */
+	public static void stop(EntityPlayer p, int fade)
+	{
+		if(p == null || !ACTIVE.containsKey(p.getUniqueID()))
+			return;
+		play(p, -1, fade);
+	}
+	
+	static void beginFadeOut(Active a, int fade)
+	{
+		if(a.endAt >= 0)
+			return;
+		a.endAt = Math.max(clock - a.start, 0);
+		a.fadeOut = Math.max(fade, FADE_OUT);
+	}
+	
+	/** Запуск только на этом клиенте (для чужих игроков по пакету). id &lt; 0 плавно останавливает анимацию. */
 	public static void playLocal(EntityPlayer p, int id, int fade)
 	{
 		ensureLoaded();
 		if(id < 0 || id >= ANIMS.size())
 		{
-			ACTIVE.remove(p.getUniqueID());
+			Active cur = ACTIVE.get(p.getUniqueID());
+			if(cur != null)
+				beginFadeOut(cur, fade);
 			return;
 		}
 		Active old = ACTIVE.get(p.getUniqueID());
-		ACTIVE.put(p.getUniqueID(), new Active(id, ANIMS.get(id), clock, fade, old == null ? null : new Active(old.id, old.anim, old.start, 0, null)));
+		ACTIVE.put(p.getUniqueID(), new Active(id, ANIMS.get(id), clock, fade, old == null ? null : copyOf(old)));
+	}
+	
+	static Active copyOf(Active o)
+	{
+		Active c = new Active(o.id, o.anim, o.start, 0, null);
+		c.endAt = o.endAt;
+		c.fadeOut = o.fadeOut;
+		return c;
 	}
 	
 	//события
@@ -151,22 +180,44 @@ public class PlayerAnims
 				continue;
 			}
 			int age = clock - a.start;
-			if(!a.anim.loop && age > a.anim.length * 20f + 2f)
+			if(a.endAt >= 0 ? age > a.endAt + a.fadeOut + 1 : (!a.anim.loop && age > a.anim.length * 20f + FADE_OUT + 1))
 			{
 				it.remove();
 				continue;
 			}
-			if(p instanceof EntityPlayerSP && a.isSlideAnim()) //страховка: слайд закончился, а остановка потерялась
-			{
-				if(!HivelData.of(p).sliding)
-				{
-					if(++a.noSlideTicks > 5)
-						it.remove();
-				}
-				else
-					a.noSlideTicks = 0;
-			}
+			if(a.endAt < 0 && a.anim.loop)
+				checkStale(a, p);
 		}
+	}
+	
+	/** Страховка: зацикленная анимация (слайд, слэм) не должна держать позу, когда само действие уже закончилось. */
+	static void checkStale(Active a, EntityPlayer p)
+	{
+		boolean stale;
+		int limit;
+		if(p instanceof EntityPlayerSP)
+		{
+			HivelData d = HivelData.of(p);
+			stale = !d.enabled || (a.isSlideAnim() && !d.sliding) || (a.id == SLAM_LOOP && !d.slamming);
+			limit = 3;
+		}
+		else if(a.isSlideAnim()) //у чужих игроков состояния нет: слайд без движения - значит закончился
+		{
+			double dx = p.posX - p.prevPosX, dz = p.posZ - p.prevPosZ;
+			stale = dx * dx + dz * dz < 0.0004;
+			limit = 10;
+		}
+		else if(a.id == SLAM_LOOP)
+		{
+			stale = p.onGround;
+			limit = 3;
+		}
+		else
+			return;
+		if(!stale)
+			a.idle = 0;
+		else if(++a.idle > limit)
+			beginFadeOut(a, FADE_OUT);
 	}
 	
 	@SubscribeEvent
@@ -284,9 +335,12 @@ public class PlayerAnims
 	/** Множитель затухания в конце неповторяющейся анимации. */
 	static float outWeight(Active a, float t)
 	{
-		if(a.anim.loop)
-			return 1f;
-		return MathHelper.clamp((a.anim.length * 20f - t) / 2f, 0f, 1f);
+		float k = 1f;
+		if(!a.anim.loop) //после последнего кадра поза плавно возвращается к обычной
+			k = MathHelper.clamp(1f - (t - a.anim.length * 20f) / FADE_OUT, 0f, 1f);
+		if(a.endAt >= 0)
+			k = Math.min(k, MathHelper.clamp(1f - (t - a.endAt) / a.fadeOut, 0f, 1f));
+		return k;
 	}
 	
 	static float inWeight(Active a, float t)
@@ -295,9 +349,9 @@ public class PlayerAnims
 	}
 	
 	/** Смешивание: из (прошлая анимация или ваниль) в (эта анимация или ваниль) по весу w, затем с ванилью по k. */
-	static float[] mix(float[] base, float[] cur, float[] prev, float w, float k)
+	static float[] mix(float[] base, float[] cur, float[] prev, float w, float k, float pk)
 	{
-		float[] from = prev != null ? prev : base;
+		float[] from = prev != null ? lerp(base, prev, pk) : base;
 		float[] to = cur != null ? cur : base;
 		return lerp(base, lerp(from, to, w), k);
 	}
@@ -321,6 +375,7 @@ public class PlayerAnims
 		float t = clock - a.start + pt;
 		float k = outWeight(a, t), w = inWeight(a, t);
 		Active pr = w < 1f ? a.prev : null;
+		float pk = pr == null ? 1f : outWeight(pr, clock - pr.start + pt);
 		float[] cp = sample(a, "body", false, t), cr = sample(a, "body", true, t);
 		float[] pp = pr == null ? null : sample(pr, "body", false, clock - pr.start + pt);
 		float[] prr = pr == null ? null : sample(pr, "body", true, clock - pr.start + pt);
@@ -328,9 +383,9 @@ public class PlayerAnims
 			return null;
 		float[] zero = {0f, 0f, 0f};
 		//как в оригинальной библиотеке: позиция в пикселях /16 с обратным X, поворот - обратные pitch и yaw
-		float[] pos = mix(zero, cp == null ? null : new float[]{-cp[0] / 16f, cp[1] / 16f, cp[2] / 16f}, pp == null ? null : new float[]{-pp[0] / 16f, pp[1] / 16f, pp[2] / 16f}, w, k);
+		float[] pos = mix(zero, cp == null ? null : new float[]{-cp[0] / 16f, cp[1] / 16f, cp[2] / 16f}, pp == null ? null : new float[]{-pp[0] / 16f, pp[1] / 16f, pp[2] / 16f}, w, k, pk);
 		float[] c = toRot(cr), pv = toRot(prr);
-		float[] rot = mix(zero, c == null ? null : new float[]{-c[0], -c[1], c[2]}, pv == null ? null : new float[]{-pv[0], -pv[1], pv[2]}, w, k);
+		float[] rot = mix(zero, c == null ? null : new float[]{-c[0], -c[1], c[2]}, pv == null ? null : new float[]{-pv[0], -pv[1], pv[2]}, w, k, pk);
 		return new float[]{pos[0], pos[1], pos[2], rot[0], rot[1], rot[2]};
 	}
 	
@@ -347,13 +402,14 @@ public class PlayerAnims
 			return;
 		Active pr = w < 1f ? a.prev : null;
 		float tp = pr == null ? 0f : clock - pr.start + pt;
+		float pk = pr == null ? 1f : outWeight(pr, tp);
 		float armY = slim ? 2.5f : 2f;
-		part(a, pr, t, tp, w, k, "head", m.bipedHead, 0f, 0f, 0f);
-		part(a, pr, t, tp, w, k, "torso", m.bipedBody, 0f, 0f, 0f);
-		part(a, pr, t, tp, w, k, "right_arm", m.bipedRightArm, -5f, armY, 0f);
-		part(a, pr, t, tp, w, k, "left_arm", m.bipedLeftArm, 5f, armY, 0f);
-		part(a, pr, t, tp, w, k, "right_leg", m.bipedRightLeg, -1.9f, 12f, 0.1f);
-		part(a, pr, t, tp, w, k, "left_leg", m.bipedLeftLeg, 1.9f, 12f, 0.1f);
+		part(a, pr, t, tp, w, k, pk, "head", m.bipedHead, 0f, 0f, 0f);
+		part(a, pr, t, tp, w, k, pk, "torso", m.bipedBody, 0f, 0f, 0f);
+		part(a, pr, t, tp, w, k, pk, "right_arm", m.bipedRightArm, -5f, armY, 0f);
+		part(a, pr, t, tp, w, k, pk, "left_arm", m.bipedLeftArm, 5f, armY, 0f);
+		part(a, pr, t, tp, w, k, pk, "right_leg", m.bipedRightLeg, -1.9f, 12f, 0.1f);
+		part(a, pr, t, tp, w, k, pk, "left_leg", m.bipedLeftLeg, 1.9f, 12f, 0.1f);
 		//второй слой одежды копирует позу основных частей
 		ModelBase.copyModelAngles(m.bipedHead, m.bipedHeadwear);
 		if(m instanceof ModelPlayer)
@@ -367,20 +423,20 @@ public class PlayerAnims
 		}
 	}
 	
-	static void part(Active a, Active pr, float t, float tp, float w, float k, String bone, ModelRenderer r, float dx, float dy, float dz)
+	static void part(Active a, Active pr, float t, float tp, float w, float k, float pk, String bone, ModelRenderer r, float dx, float dy, float dz)
 	{
 		float[] cp = toPos(sample(a, bone, false, t), dx, dy, dz), cr = toRot(sample(a, bone, true, t));
 		float[] pp = pr == null ? null : toPos(sample(pr, bone, false, tp), dx, dy, dz), prr = pr == null ? null : toRot(sample(pr, bone, true, tp));
 		if(cp != null || pp != null)
 		{
-			float[] v = mix(new float[]{r.rotationPointX, r.rotationPointY, r.rotationPointZ}, cp, pp, w, k);
+			float[] v = mix(new float[]{r.rotationPointX, r.rotationPointY, r.rotationPointZ}, cp, pp, w, k, pk);
 			r.rotationPointX = v[0];
 			r.rotationPointY = v[1];
 			r.rotationPointZ = v[2];
 		}
 		if(cr != null || prr != null)
 		{
-			float[] v = mix(new float[]{r.rotateAngleX, r.rotateAngleY, r.rotateAngleZ}, cr, prr, w, k);
+			float[] v = mix(new float[]{r.rotateAngleX, r.rotateAngleY, r.rotateAngleZ}, cr, prr, w, k, pk);
 			r.rotateAngleX = v[0];
 			r.rotateAngleY = v[1];
 			r.rotateAngleZ = v[2];
