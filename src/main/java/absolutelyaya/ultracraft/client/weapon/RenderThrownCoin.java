@@ -72,13 +72,14 @@ public class RenderThrownCoin extends Render<EntityThrownCoin>
 		Tessellator t = Tessellator.getInstance();
 		BufferBuilder b = t.getBuffer();
 		b.begin(GL11.GL_TRIANGLES, DefaultVertexFormats.POSITION_COLOR);
-		double len = 0.3 * size, w = 0.035 * size;
+		double len = 0.4 * size, w = 0.07 * size;
 		for(int i = 0; i < 4; i++)
 		{
 			double a = i * Math.PI / 2, dx = Math.cos(a), dy = Math.sin(a);
-			b.pos(-dy * w, dx * w, 0.01).color(1f, 1f, 0.8f, 0.9f).endVertex();
-			b.pos(dy * w, -dx * w, 0.01).color(1f, 1f, 0.8f, 0.9f).endVertex();
-			b.pos(dx * len, dy * len, 0.01).color(1f, 0.85f, 0.2f, 0f).endVertex();
+			//z < 0 - перед монетой (ближе к камере), иначе спрайт закрывает центр блика
+			b.pos(-dy * w, dx * w, -0.03).color(1f, 1f, 0.9f, 1f).endVertex();
+			b.pos(dy * w, -dx * w, -0.03).color(1f, 1f, 0.9f, 1f).endVertex();
+			b.pos(dx * len, dy * len, -0.03).color(1f, 0.85f, 0.2f, 0.35f).endVertex();
 		}
 		t.draw();
 		GlStateManager.depthMask(true);

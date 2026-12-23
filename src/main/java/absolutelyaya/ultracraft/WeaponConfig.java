@@ -9,6 +9,7 @@ public class WeaponConfig
 {
 	public static float feedbackerDamage = 1f, feedbackerRange = 5f, parryRange = 3f, coinPunchRange = 4f, revolverDamage = 1f;
 	public static boolean parryChaining = false;
+	public static int coinSplitWindow = 10;
 	
 	public static void load(File dir)
 	{
@@ -20,6 +21,7 @@ public class WeaponConfig
 		coinPunchRange = c.getFloat("CoinPunchRange", g, 4f, 0f, 64f, "Дальность удара по монете");
 		revolverDamage = c.getFloat("RevolverDamage", g, 1f, 0f, 1000f, "Множитель урона револьверов");
 		parryChaining = c.getBoolean("ParryChaining", g, false, "Можно ли парировать уже парированные снаряды");
+		coinSplitWindow = c.getInt("CoinSplitWindow", g, 10, 1, 40, "Окно разделения выстрела в тиках вокруг верхней точки полёта монеты (в оригинале около 3)");
 		if(c.hasChanged())
 			c.save();
 	}

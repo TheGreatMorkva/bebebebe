@@ -182,6 +182,7 @@ public class ItemRevolver extends Item implements IAnimatable, IWeapon
 	public void firePrimary(EntityPlayerMP p)
 	{
 		WeaponData d = WeaponData.of(p);
+		d.checkSwap(p); //выстрел может прийти раньше тика, заметившего смену слота
 		if(d.cdPrimary > 0 || d.charging || (alt && d.hammer != 1) || p.isSpectator() || p.getHealth() <= 0f)
 			return;
 		World w = p.world;
@@ -193,8 +194,8 @@ public class ItemRevolver extends Item implements IAnimatable, IWeapon
 			Hitscan s = Hitscan.basic(p, Hitscan.SLAB, 5f).semiPierce(2, 2.5f).alternate();
 			if(kind == Kind.MARKSMAN)
 				s.resetHammers();
+			d.hammer = 0; //до выстрела: разделение монетой во время выстрела взводит курок обратно
 			s.perform();
-			d.hammer = 0;
 			d.setPrimaryCooldown(18);
 		}
 		else

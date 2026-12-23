@@ -7,6 +7,7 @@ import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.init.SoundEvents;
 import net.minecraft.item.ItemStack;
 
+import java.util.Arrays;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
@@ -35,6 +36,12 @@ public final class WeaponData
 	public int coins = 4, charges = 3, hammer = 1; //hammer: 0 - спущен, 1 - взведён, 2 - взводится
 	public int cdPrimary, cdPrimaryMax = 1, cdCoin, cdCharge;
 	public boolean charging;
+	/**
+	 * Курок у каждой альтернативной вариации свой (по Kind). {@link #hammer} - курок вариации, которую доставали
+	 * последней; остальные лежат здесь (только сервер, клиент получает hammer по сети).
+	 */
+	final int[] hammers = {1, 1, 1};
+	int activeHammer;
 	int sCoins = -1, sCharges = -1, sHammer = -1, sCd = -1;
 	boolean sCharging;
 	
@@ -47,6 +54,23 @@ public final class WeaponData
 	public float primaryProgress()
 	{
 		return cdPrimary <= 0 ? 0f : cdPrimary / (float)cdPrimaryMax;
+	}
+	
+	/** Взводит курки всех вариаций: после завершённого взвода и при разделении выстрела монетой. */
+	public void cockAll()
+	{
+		hammer = 1;
+		Arrays.fill(hammers, 1);
+	}
+	
+	/** Подставляет в hammer курок взятой в руку вариации. */
+	void selectHammer(int kind)
+	{
+		if(kind == activeHammer)
+			return;
+		hammers[activeHammer] = hammer;
+		activeHammer = kind;
+		hammer = hammers[kind];
 	}
 	
 	/** Тик на клиенте: только отсчёт отката, остальное приходит с сервера. */
@@ -77,7 +101,10 @@ public final class WeaponData
 			hammer = 0;
 		if(!(held.getItem() instanceof IWeapon))
 			return;
-		boolean uncocked = hammer == 0 && held.getItem() instanceof ItemRevolver && ((ItemRevolver)held.getItem()).alt;
+		boolean alt = held.getItem() instanceof ItemRevolver && ((ItemRevolver)held.getItem()).alt;
+		if(alt)
+			selectHammer(((ItemRevolver)held.getItem()).kind.ordinal());
+		boolean uncocked = alt && hammer == 0;
 		setPrimaryCooldown(uncocked ? 0 : SWITCH_COOLDOWN); //невзведённый курок начинает взводиться сразу
 		sync(p); //отдельным пакетом до взвода, чтобы клиент увидел начало новой анимации
 	}
@@ -133,7 +160,7 @@ public final class WeaponData
 				setPrimaryCooldown(14); //взвод курка
 			}
 			else if(hammer == 2 && cdPrimary <= 0)
-				hammer = 1;
+				cockAll(); //как в оригинале: законченный взвод взводит все три
 		}
 		else if(hammer == 2)
 			hammer = 0; //курок убранного револьвера не довзводится сам

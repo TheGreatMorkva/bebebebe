@@ -1,5 +1,6 @@
 package absolutelyaya.ultracraft.weapon;
 
+import absolutelyaya.ultracraft.WeaponConfig;
 import absolutelyaya.ultracraft.net.BeamMsg;
 import absolutelyaya.ultracraft.net.Net;
 import net.minecraft.entity.Entity;
@@ -89,10 +90,18 @@ public class EntityThrownCoin extends Entity
 		return hitTicks == 0 || hitTicks == nextHitDelay;
 	}
 	
+	/** 1 в верхней точке полёта, 0 и меньше вне окна разделения. */
+	double apexCloseness()
+	{
+		//за тик вертикальная скорость меняется на GRAVITY, окно симметрично вокруг нуля
+		double limit = WeaponConfig.coinSplitWindow * GRAVITY / 2;
+		return 1 - Math.abs(motionY) / limit;
+	}
+	
 	/** Окно разделения: верхняя точка полёта или долгий полёт. */
 	boolean isSplittable()
 	{
-		return !punched && (Math.max(1f - Math.abs(motionY * 6.5), 0.0) > 0.35 || realAge > 25);
+		return !punched && (apexCloseness() > 0 || realAge > 25);
 	}
 	
 	@Override
@@ -147,8 +156,9 @@ public class EntityThrownCoin extends Entity
 			hitNext(lastSource, damage, getOwner());
 		if(!isDead)
 		{
+			//блик виден всё время, пока выстрел разделит монету, и ярче всего в верхней точке
 			boolean show = isSplittable() || !isUnused();
-			dataManager.set(FLASH, show ? (float)Math.max(1f - Math.abs(motionY * 6.5), 0.0) * 2f : 0f);
+			dataManager.set(FLASH, show ? 1f + (float)Math.max(apexCloseness(), 0.0) : 0f);
 		}
 	}
 	
@@ -191,8 +201,7 @@ public class EntityThrownCoin extends Entity
 			if(hs.alternate && hs.resetHammers && hs.getTrueSource() instanceof EntityPlayer)
 			{
 				WeaponData d = WeaponData.of((EntityPlayer)hs.getTrueSource());
-				d.hammer = 1;
-				d.cdPrimary = 0;
+				d.cockAll(); //откат после выстрела остаётся
 			}
 		}
 		return hitNext(hs, amount, (EntityLivingBase)hs.getTrueSource());
