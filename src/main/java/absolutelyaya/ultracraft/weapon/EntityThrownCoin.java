@@ -307,17 +307,17 @@ public class EntityThrownCoin extends Entity
 	void ricochet(EntityLivingBase attacker, Vec3d dir, byte type, float dmg, int maxHits, Hitscan shot)
 	{
 		Vec3d from = center();
-		Hitscan s = new Hitscan(attacker, from, from, from.add(dir.scale(64)), type, dmg)
+		Hitscan s = new Hitscan(attacker, from, from, from.add(dir.scale(Math.max(64, WeaponConfig.coinTargetRange * 1.75))), type, dmg) //цель может быть в углу куба поиска
 							.maxHits(maxHits).bounces(shot.maxBounces).autoAim(shot.autoAim);
 		s.damageName = "ultracraft.ricochet";
 		Hitscan.performBouncing(s);
 	}
 	
-	/** Видимые живые цели в радиусе 32 блоков. */
+	/** Видимые живые цели в радиусе coinTargetRange блоков по каждой оси. */
 	List<EntityLivingBase> targets(EntityLivingBase attacker)
 	{
 		List<EntityLivingBase> result = new ArrayList<>();
-		for(EntityLivingBase e : world.getEntitiesWithinAABB(EntityLivingBase.class, getEntityBoundingBox().grow(32)))
+		for(EntityLivingBase e : world.getEntitiesWithinAABB(EntityLivingBase.class, getEntityBoundingBox().grow(WeaponConfig.coinTargetRange)))
 		{
 			if(!canHarm(attacker, e) || (e instanceof IEntityOwnable && ((IEntityOwnable)e).getOwner() == attacker))
 				continue;
@@ -353,6 +353,13 @@ public class EntityThrownCoin extends Entity
 		return best;
 	}
 	
+	/** Нет блоков между монетой и целью: достаточно видеть глаза или середину тела. */
+	boolean canSee(EntityLivingBase e)
+	{
+		return world.rayTraceBlocks(center(), new Vec3d(e.posX, e.posY + e.getEyeHeight(), e.posZ), false, true, false) == null
+					   || world.rayTraceBlocks(center(), new Vec3d(e.posX, e.posY + e.height / 2f, e.posZ), false, true, false) == null;
+	}
+	
 	/** Удар рукой: выстрел в ближайшую цель (или по взгляду в стену), и новая монета подлетает в точке попадания. */
 	public void punch(EntityPlayer puncher)
 	{
@@ -362,10 +369,10 @@ public class EntityThrownCoin extends Entity
 			damage = 1;
 		EntityLivingBase target = null;
 		double bd = Double.MAX_VALUE;
-		for(EntityLivingBase e : world.getEntitiesWithinAABB(EntityLivingBase.class, getEntityBoundingBox().grow(16)))
+		for(EntityLivingBase e : world.getEntitiesWithinAABB(EntityLivingBase.class, getEntityBoundingBox().grow(WeaponConfig.coinTargetRange / 2)))
 		{
 			double d = getDistanceSq(e);
-			if(d < bd && canHarm(puncher, e))
+			if(d < bd && canHarm(puncher, e) && canSee(e))
 			{
 				bd = d;
 				target = e;
