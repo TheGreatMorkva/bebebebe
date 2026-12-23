@@ -1,6 +1,8 @@
 package absolutelyaya.ultracraft.client.anim;
 
 import net.minecraft.client.model.ModelPlayer;
+import absolutelyaya.ultracraft.client.weapon.AimPose;
+import net.minecraft.client.Minecraft;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.EntityPlayer;
 
@@ -21,6 +23,10 @@ public class AnimatedModelPlayer extends ModelPlayer
 		PlayerAnims.resetPose(this, slim);
 		super.setRotationAngles(limbSwing, limbSwingAmount, ageInTicks, netHeadYaw, headPitch, scale, entity);
 		if(entity instanceof EntityPlayer)
+		{
 			PlayerAnims.apply(this, (EntityPlayer)entity, slim);
+			//после анимаций: оружие остаётся наведённым и в слайде, и в рывке
+			AimPose.apply(this, (EntityPlayer)entity, Minecraft.getMinecraft().getRenderPartialTicks());
+		}
 	}
 }

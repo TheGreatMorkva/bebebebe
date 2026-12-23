@@ -71,7 +71,8 @@ public class BeamRenderer
 			return;
 		float pt = e.getPartialTicks();
 		double cx = view.lastTickPosX + (view.posX - view.lastTickPosX) * pt;
-		double cy = view.lastTickPosY + (view.posY - view.lastTickPosY) * pt + view.getEyeHeight();
+		//начало координат рендера мира - у ног наблюдателя; высота глаз нужна только для поворота ленты к камере
+		double cy = view.lastTickPosY + (view.posY - view.lastTickPosY) * pt;
 		double cz = view.lastTickPosZ + (view.posZ - view.lastTickPosZ) * pt;
 		GlStateManager.pushMatrix();
 		GlStateManager.disableTexture2D();
@@ -89,7 +90,7 @@ public class BeamRenderer
 			if(life <= 0)
 				continue;
 			Vec3d dir = beam.to.subtract(beam.from);
-			Vec3d toCam = new Vec3d(cx - beam.from.x, cy - beam.from.y, cz - beam.from.z);
+			Vec3d toCam = new Vec3d(cx - beam.from.x, cy + view.getEyeHeight() - beam.from.y, cz - beam.from.z);
 			Vec3d side = dir.crossProduct(toCam);
 			if(side.lengthSquared() < 1e-8)
 				continue;

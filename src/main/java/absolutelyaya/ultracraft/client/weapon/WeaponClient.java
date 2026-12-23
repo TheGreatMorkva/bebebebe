@@ -33,6 +33,7 @@ public class WeaponClient
 		WeaponData d = WeaponData.of(p);
 		d.tickClient();
 		ArmClient.tick();
+		AimPose.tick();
 		WeaponHand.tick(p);
 		if(recoilBack > 0f) //камера возвращается после отдачи
 		{
@@ -51,6 +52,7 @@ public class WeaponClient
 				if(r.alt)
 					d.hammer = 0;
 				RevolverAnim.onShot(r);
+				AimPose.addRecoil(15f);
 				float kick = r.alt ? 1.4f : 1f;
 				p.rotationPitch = Math.max(-90f, p.rotationPitch - kick);
 				recoilBack += kick;

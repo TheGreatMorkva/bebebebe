@@ -1,6 +1,8 @@
 package absolutelyaya.ultracraft.client.anim;
 
 import net.minecraft.client.model.ModelBiped;
+import absolutelyaya.ultracraft.client.weapon.AimPose;
+import net.minecraft.client.Minecraft;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.EntityPlayer;
 
@@ -18,6 +20,10 @@ public class AnimatedBiped extends ModelBiped
 		PlayerAnims.resetPose(this, false);
 		super.setRotationAngles(limbSwing, limbSwingAmount, ageInTicks, netHeadYaw, headPitch, scale, entity);
 		if(entity instanceof EntityPlayer)
+		{
 			PlayerAnims.apply(this, (EntityPlayer)entity, false);
+			//после анимаций: оружие остаётся наведённым и в слайде, и в рывке
+			AimPose.apply(this, (EntityPlayer)entity, Minecraft.getMinecraft().getRenderPartialTicks());
+		}
 	}
 }

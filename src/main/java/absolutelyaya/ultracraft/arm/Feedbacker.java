@@ -76,7 +76,8 @@ public final class Feedbacker
 		for(Entity e : p.world.getEntitiesWithinAABBExcludingEntity(p, check))
 		{
 			boolean coin = e instanceof EntityThrownCoin;
-			if(!(coin || e instanceof IProjectile || e instanceof EntityFireball) || (!coin && PARRIED.containsKey(e) && !WeaponConfig.parryChaining))
+			if(!(coin || e instanceof IProjectile || e instanceof EntityFireball) || (!coin && PARRIED.containsKey(e) && !WeaponConfig.parryChaining)
+					   || (coin && !((EntityThrownCoin)e).isParriable()))
 				continue;
 			double d = e.getDistance(p);
 			if(d > (coin ? WeaponConfig.coinPunchRange : WeaponConfig.parryRange) + 1)
@@ -94,7 +95,12 @@ public final class Feedbacker
 		if(heal && best.ticksExisted < 4)
 			return; //свежий снаряд парировать нельзя
 		p.world.playSound(null, p.posX, p.posY, p.posZ, SoundEvents.BLOCK_ANVIL_LAND, SoundCategory.PLAYERS, 0.75f, 2f);
-		double speed = coin ? 1.5 : 2.5;
+		if(coin)
+		{
+			((EntityThrownCoin)best).punch(p);
+			return;
+		}
+		double speed = 2.5;
 		best.motionX = forward.x * speed;
 		best.motionY = forward.y * speed;
 		best.motionZ = forward.z * speed;

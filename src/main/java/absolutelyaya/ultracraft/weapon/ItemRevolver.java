@@ -16,6 +16,7 @@ import net.minecraft.util.EnumActionResult;
 import net.minecraft.util.EnumHand;
 import net.minecraft.util.SoundCategory;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
 import software.bernie.geckolib3.core.IAnimatable;
 import software.bernie.geckolib3.core.PlayState;
@@ -81,22 +82,7 @@ public class ItemRevolver extends Item implements IAnimatable, IWeapon
 			if(d.coins <= 0)
 				return new ActionResult<>(EnumActionResult.PASS, st);
 			if(w.isRemote)
-				RevolverAnim.onCoinToss();
-			else
-			{
-				if(d.coins == 4)
-					d.cdCoin = 100;
-				d.coins--;
-				w.playSound(null, p.posX, p.posY, p.posZ, SoundEvents.ENTITY_SNOWBALL_THROW, SoundCategory.PLAYERS, 0.3f, 1.75f);
-				EntityThrownCoin coin = new EntityThrownCoin(w, p);
-				double yaw = Math.toRadians(p.rotationYaw), pitch = Math.toRadians(p.rotationPitch);
-				double lx = -Math.sin(yaw) * Math.cos(pitch), ly = -Math.sin(pitch), lz = Math.cos(yaw) * Math.cos(pitch);
-				coin.setPosition(p.posX + lx * 0.6, p.posY + p.getEyeHeight() - 0.3 + ly * 0.6, p.posZ + lz * 0.6);
-				coin.motionX = lx * 0.6;
-				coin.motionY = ly * 0.6 + 0.4;
-				coin.motionZ = lz * 0.6;
-				w.spawnEntity(coin);
-			}
+				RevolverAnim.onCoinToss(p); //бросает сервер по пакету со скоростью игрока
 			return new ActionResult<>(EnumActionResult.SUCCESS, st);
 		}
 		if(kind == Kind.SHARPSHOOTER && d.charges <= 0)
@@ -107,6 +93,32 @@ public class ItemRevolver extends Item implements IAnimatable, IWeapon
 		else
 			d.charging = true;
 		return new ActionResult<>(EnumActionResult.SUCCESS, st);
+	}
+	
+	/** Бросок монеты Marksman; вызывается сервером по пакету. */
+	public static void tossCoin(EntityPlayerMP p, double vx, double vy, double vz)
+	{
+		Item held = p.getHeldItemMainhand().getItem();
+		WeaponData d = WeaponData.of(p);
+		if(!(held instanceof ItemRevolver) || ((ItemRevolver)held).kind != Kind.MARKSMAN || d.coins <= 0 || p.isSpectator() || p.getHealth() <= 0f)
+			return;
+		if(d.coins == 4)
+			d.cdCoin = 100;
+		d.coins--;
+		World w = p.world;
+		w.playSound(null, p.posX, p.posY, p.posZ, SoundEvents.ENTITY_SNOWBALL_THROW, SoundCategory.PLAYERS, 0.3f, 1.75f);
+		Vec3d vel = new Vec3d(vx, vy, vz);
+		if(!(vel.lengthVector() < 10)) //и от NaN
+			vel = Vec3d.ZERO;
+		Vec3d look = p.getLookVec().normalize();
+		double f = p.onGround ? 1.75 : 1.275;
+		Vec3d pos = new Vec3d(p.posX, p.posY + p.getEyeHeight(), p.posZ).add(look).add(vel.x * f, vel.y * 0.25, vel.z * f);
+		EntityThrownCoin coin = new EntityThrownCoin(w, p);
+		coin.setPosition(pos.x, pos.y, pos.z);
+		coin.motionX = look.x * 0.6 + vel.x * f;
+		coin.motionY = look.y * 0.6 + vel.y + 0.55;
+		coin.motionZ = look.z * 0.6 + vel.z * f;
+		w.spawnEntity(coin);
 	}
 	
 	@Override

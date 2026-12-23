@@ -34,6 +34,7 @@ public class Hitscan
 	public int maxHits = 1, bounces, maxBounces, maxHitsPerEntity;
 	public float damageIncrements;
 	public boolean semiPierce, charged, alternate, resetHammers, explode;
+	public String damageName = "ultracraft.gun";
 	
 	public Hitscan(EntityLivingBase owner, Vec3d from, Vec3d visualFrom, Vec3d dest, byte type, float damage)
 	{
@@ -52,7 +53,9 @@ public class Hitscan
 		double yaw = Math.toRadians(user.rotationYaw);
 		double side = user instanceof EntityPlayer && ((EntityPlayer)user).getPrimaryHand() == EnumHandSide.LEFT ? -1 : 1;
 		Vec3d right = new Vec3d(-Math.cos(yaw), 0, -Math.sin(yaw));
-		Vec3d visual = eye.add(right.scale(0.5 * side)).add(look.scale(0.4)).subtract(0, 0.2, 0);
+		double pitch = Math.toRadians(user.rotationPitch);
+		Vec3d up = new Vec3d(-Math.sin(yaw) * Math.sin(pitch), Math.cos(pitch), Math.cos(yaw) * Math.sin(pitch));
+		Vec3d visual = eye.add(right.scale(0.5 * side)).add(look.scale(0.4)).subtract(up.scale(0.2));
 		return new Hitscan(user, eye, visual, eye.add(look.scale(64)), type, damage);
 	}
 	
@@ -97,7 +100,7 @@ public class Hitscan
 	static boolean valid(Entity e)
 	{
 		if(e instanceof EntityThrownCoin)
-			return !((EntityThrownCoin)e).isUsed();
+			return ((EntityThrownCoin)e).isHittable();
 		if(!(e instanceof EntityLivingBase) || e.isDead || (e instanceof EntityPlayer && ((EntityPlayer)e).isSpectator()))
 			return false;
 		return ((EntityLivingBase)e).getHealth() > 0f;
@@ -125,7 +128,7 @@ public class Hitscan
 			{
 				if(hits.contains(e) || !valid(e) || e.getRidingEntity() == owner)
 					continue;
-				AxisAlignedBB bb = e.getEntityBoundingBox().grow(0.25);
+				AxisAlignedBB bb = e instanceof EntityThrownCoin ? ((EntityThrownCoin)e).hitBox() : e.getEntityBoundingBox().grow(0.25);
 				RayTraceResult r = bb.calculateIntercept(cur, to);
 				Vec3d p = r != null ? r.hitVec : (bb.contains(cur) ? cur : null);
 				if(p == null)
@@ -158,7 +161,7 @@ public class Hitscan
 				search = false;
 		}
 		
-		HitscanDamage src = new HitscanDamage("ultracraft.gun", owner, type, alternate, resetHammers, false, charged);
+		HitscanDamage src = new HitscanDamage(damageName, owner, this, type, alternate, resetHammers, false, charged);
 		float mult = absolutelyaya.ultracraft.WeaponConfig.revolverDamage;
 		remaining = damage;
 		boolean disableExplosion = false;

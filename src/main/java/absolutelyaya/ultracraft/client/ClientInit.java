@@ -4,6 +4,7 @@ import absolutelyaya.ultracraft.ModItems;
 import absolutelyaya.ultracraft.client.gui.UltraHud;
 import absolutelyaya.ultracraft.client.weapon.ArmClient;
 import absolutelyaya.ultracraft.client.weapon.BeamRenderer;
+import absolutelyaya.ultracraft.client.weapon.RenderThrownCoin;
 import absolutelyaya.ultracraft.client.weapon.RevolverRenderer;
 import absolutelyaya.ultracraft.client.weapon.WeaponClient;
 import absolutelyaya.ultracraft.client.weapon.WeaponHand;
@@ -11,7 +12,6 @@ import absolutelyaya.ultracraft.client.anim.PlayerAnims;
 import absolutelyaya.ultracraft.weapon.EntityThrownCoin;
 import absolutelyaya.ultracraft.weapon.ItemRevolver;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.entity.RenderSnowball;
 import net.minecraft.client.renderer.block.model.ModelResourceLocation;
 import net.minecraft.item.Item;
 import net.minecraftforge.client.event.ModelRegistryEvent;
@@ -61,7 +61,7 @@ public class ClientInit
 		for(ItemRevolver r : ModItems.REVOLVERS)
 			r.setTileEntityItemStackRenderer(renderer);
 		RenderingRegistry.registerEntityRenderingHandler(EntityThrownCoin.class,
-				m -> new RenderSnowball<EntityThrownCoin>(m, ModItems.COIN, Minecraft.getMinecraft().getRenderItem()));
+				RenderThrownCoin::new);
 	}
 	
 	@SubscribeEvent

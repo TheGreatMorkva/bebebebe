@@ -1,8 +1,11 @@
 package absolutelyaya.ultracraft.client.weapon;
 
+import absolutelyaya.ultracraft.net.CoinThrowMsg;
+import absolutelyaya.ultracraft.net.Net;
 import absolutelyaya.ultracraft.weapon.ItemRevolver;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.entity.EntityPlayerSP;
+import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.init.SoundEvents;
 import net.minecraft.item.Item;
 import software.bernie.geckolib3.core.builder.AnimationBuilder;
@@ -64,12 +67,15 @@ public final class RevolverAnim
 	
 	public static void onRelease(ItemRevolver item, boolean fired)
 	{
+		if(fired)
+			AimPose.addRecoil(25f);
 		request(item, new AnimationBuilder().addAnimation(fired ? "discharge" : "nothing", !fired));
 	}
 	
-	public static void onCoinToss()
+	public static void onCoinToss(EntityPlayer p)
 	{
 		ArmClient.fakePunch();
+		Net.CH.sendToServer(new CoinThrowMsg(p.motionX, p.motionY, p.motionZ));
 	}
 	
 	public static void onSound(SoundKeyframeEvent<ItemRevolver> e)
