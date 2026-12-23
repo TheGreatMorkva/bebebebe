@@ -302,6 +302,15 @@ final class ClientMovement
 			}
 			wasSlamming = d.slamming;
 		}
+		if(d.sliding)
+		{
+			// Ванильный view bobbing зависит от пройденной дистанции, а не от обычного спринта.
+			// При слайде сбрасываем его фазы, чтобы быстрое перемещение не трясло камеру.
+			p.distanceWalkedModified = 0f;
+			p.prevDistanceWalkedModified = 0f;
+			p.cameraYaw = 0f;
+			p.prevCameraYaw = 0f;
+		}
 		if(d.sliding && slideVelocity > HivelConfig.baseSlideVelocity && slideTicks > HivelConfig.slideSlowdownTicks)
 			slideVelocity = Math.max(HivelConfig.baseSlideVelocity, slideVelocity * HivelConfig.slideSlowdownMultiplier);
 		wasJumping = jumping;
