@@ -1,94 +1,135 @@
 package absolutelyaya.ultracraft.compat;
 
-import absolutelyaya.ultracraft.HivelData;
 import net.minecraft.entity.player.EntityPlayer;
-import net.minecraft.nbt.NBTTagCompound;
 import net.minecraftforge.fml.common.Loader;
-import net.minecraftforge.fml.common.eventhandler.EventPriority;
-import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
-import net.minecraftforge.fml.common.gameevent.TickEvent;
 
-import java.util.Map;
-import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
+import java.lang.reflect.Field;
+import java.lang.reflect.Method;
 
 /**
- * Optional compatibility with GokiStats 1.2.9 (Minecraft 1.12.2).
+ * Optional GokiStats 1.2.9 integration for Minecraft 1.12.2.
  *
- * GokiStats applies its Swimming stat from PlayerTickEvent.START by calling
- * EntityPlayer.move() directly. That extra movement fights Ultracraft's own
- * dash/slide/slam velocity controller when both mods are active underwater.
- *
- * We temporarily hide only the Swimming level for the duration of that player
- * tick while an Ultracraft movement ability is active, then restore the exact
- * saved value at END. The stat is untouched at all other times and no hard
- * dependency on GokiStats is added.
+ * No GokiStats classes are referenced in the bytecode. All access is reflective,
+ * so Ultracraft still loads and runs normally when GokiStats is absent.
  */
 public final class GokiStatsCompat
 {
-	// GokiStats 1.2.9's Stats.SWIMMING registry key (verified from its supplied JAR).
-	private static final String SWIMMING_STAT_KEY = "grpg_Swimming";
-	private static final String PLAYER_PERSISTED_KEY = "PlayerPersisted";
-	private static final String GOKI_STATS_KEY = "gokistats_Stats";
+    private static final String MOD_ID = "gokistats";
+    private static final String STATS_CLASS = "net.infstudio.goki.api.stat.Stats";
+    private static final String STAT_BASE_CLASS = "net.infstudio.goki.api.stat.StatBase";
+    private static final String DATA_HELPER_CLASS = "net.infstudio.goki.common.utils.DataHelper";
 
-	private static final Map<UUID, Integer> suspendedLevels = new ConcurrentHashMap<>();
+    private static boolean initialized;
+    private static boolean available;
+    private static Field leaperHorizontalField;
+    private static Field leaperVerticalField;
+    private static Field swimmingField;
+    private static Method getBonusMethod;
+    private static Method getPlayerStatLevelMethod;
 
-	private GokiStatsCompat() {}
+    private GokiStatsCompat() {}
 
-	@SubscribeEvent(priority = EventPriority.HIGHEST)
-	public void onPlayerTickStart(TickEvent.PlayerTickEvent event)
-	{
-		if(event.phase != TickEvent.Phase.START || !Loader.isModLoaded("gokistats"))
-			return;
+    private static void initialize()
+    {
+        if(initialized)
+            return;
+        initialized = true;
 
-		EntityPlayer player = event.player;
-		if(!player.isInWater())
-			return;
+        if(!Loader.isModLoaded(MOD_ID))
+            return;
 
-		HivelData data = HivelData.of(player);
-		if(!data.enabled || !(data.sliding || data.slamming || data.isDashing()))
-			return;
+        try
+        {
+            ClassLoader loader = GokiStatsCompat.class.getClassLoader();
+            Class<?> statsClass = Class.forName(STATS_CLASS, true, loader);
+            Class<?> statBaseClass = Class.forName(STAT_BASE_CLASS, true, loader);
+            Class<?> dataHelperClass = Class.forName(DATA_HELPER_CLASS, true, loader);
 
-		NBTTagCompound entityData = player.getEntityData();
-		if(!entityData.hasKey(PLAYER_PERSISTED_KEY, 10))
-			return;
-		NBTTagCompound persisted = entityData.getCompoundTag(PLAYER_PERSISTED_KEY);
-		if(!persisted.hasKey(GOKI_STATS_KEY, 10))
-			return;
-		NBTTagCompound stats = persisted.getCompoundTag(GOKI_STATS_KEY);
-		if(!stats.hasKey(SWIMMING_STAT_KEY, 99))
-			return;
+            leaperHorizontalField = statsClass.getField("LEAPER_H");
+            leaperVerticalField = statsClass.getField("LEAPER_V");
+            swimmingField = statsClass.getField("SWIMMING");
+            getBonusMethod = statBaseClass.getMethod("getBonus", EntityPlayer.class);
+            getPlayerStatLevelMethod = dataHelperClass.getMethod("getPlayerStatLevel", EntityPlayer.class, statBaseClass);
+            available = true;
+        }
+        catch(Throwable ignored)
+        {
+            // A different GokiStats build or an API error must never break Ultracraft.
+            available = false;
+        }
+    }
 
-		UUID id = player.getUniqueID();
-		// Keep the original value if another START event is unexpectedly delivered.
-		if(suspendedLevels.containsKey(id))
-			return;
+    private static Object getStat(Field field)
+    {
+        try
+        {
+            return field.get(null);
+        }
+        catch(Throwable ignored)
+        {
+            return null;
+        }
+    }
 
-		int originalLevel = stats.getInteger(SWIMMING_STAT_KEY);
-		if(originalLevel <= 0)
-			return;
+    private static float getBonus(EntityPlayer player, Field field)
+    {
+        if(player == null)
+            return 0f;
+        initialize();
+        if(!available)
+            return 0f;
+        try
+        {
+            Object stat = getStat(field);
+            if(stat == null)
+                return 0f;
+            Object value = getBonusMethod.invoke(stat, player);
+            return value instanceof Number ? Math.max(0f, ((Number)value).floatValue()) : 0f;
+        }
+        catch(Throwable ignored)
+        {
+            return 0f;
+        }
+    }
 
-		suspendedLevels.put(id, originalLevel);
-		stats.setInteger(SWIMMING_STAT_KEY, 0);
-	}
+    /** GokiStats LeaperV: applies the same multiplicative bonus to Ultracraft vertical jump impulses. */
+    public static float getVerticalJumpMultiplier(EntityPlayer player)
+    {
+        initialize();
+        return 1f + getBonus(player, leaperVerticalField);
+    }
 
-	@SubscribeEvent(priority = EventPriority.LOWEST)
-	public void onPlayerTickEnd(TickEvent.PlayerTickEvent event)
-	{
-		if(event.phase != TickEvent.Phase.END || !Loader.isModLoaded("gokistats"))
-			return;
+    /** GokiStats LeaperH: applies the same multiplicative bonus to Ultracraft jump horizontal impulses. */
+    public static float getHorizontalJumpMultiplier(EntityPlayer player)
+    {
+        initialize();
+        return 1f + getBonus(player, leaperHorizontalField);
+    }
 
-		Integer originalLevel = suspendedLevels.remove(event.player.getUniqueID());
-		if(originalLevel == null)
-			return;
-
-		NBTTagCompound entityData = event.player.getEntityData();
-		if(!entityData.hasKey(PLAYER_PERSISTED_KEY, 10))
-			return;
-		NBTTagCompound persisted = entityData.getCompoundTag(PLAYER_PERSISTED_KEY);
-		if(!persisted.hasKey(GOKI_STATS_KEY, 10))
-			return;
-
-		persisted.getCompoundTag(GOKI_STATS_KEY).setInteger(SWIMMING_STAT_KEY, originalLevel);
-	}
+    /**
+     * GokiStats Swimming uses (1 + 0.25 * stat level) as its movement multiplier.
+     * Ultracraft disables vanilla sprinting while its movement mode is active, so
+     * its own underwater impulses receive that multiplier here instead.
+     */
+    public static float getSwimmingMultiplier(EntityPlayer player)
+    {
+        if(player == null || !player.isInWater())
+            return 1f;
+        initialize();
+        if(!available)
+            return 1f;
+        try
+        {
+            Object stat = getStat(swimmingField);
+            if(stat == null)
+                return 1f;
+            Object value = getPlayerStatLevelMethod.invoke(null, player, stat);
+            int level = value instanceof Number ? Math.max(0, ((Number)value).intValue()) : 0;
+            return 1f + level * 0.25f;
+        }
+        catch(Throwable ignored)
+        {
+            return 1f;
+        }
+    }
 }

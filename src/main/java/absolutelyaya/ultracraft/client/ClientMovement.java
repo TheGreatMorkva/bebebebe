@@ -4,6 +4,7 @@ import absolutelyaya.ultracraft.HivelCommon;
 import absolutelyaya.ultracraft.HivelConfig;
 import absolutelyaya.ultracraft.HivelData;
 import absolutelyaya.ultracraft.client.anim.PlayerAnims;
+import absolutelyaya.ultracraft.compat.GokiStatsCompat;
 import absolutelyaya.ultracraft.net.DashMsg;
 import absolutelyaya.ultracraft.net.Net;
 import absolutelyaya.ultracraft.net.SlamMsg;
@@ -149,8 +150,14 @@ final class ClientMovement
 		if(d.wasDashing() && canJump() && jumping && !wasJumping)
 		{
 			d.onDashJump();
+			float leaperH = GokiStatsCompat.getHorizontalJumpMultiplier(p);
 			if(!d.consumeStamina(p))
-				setVel(p, dashX * 0.3, p.motionY, dashZ * 0.3);
+				setVel(p, dashX * 0.3 * leaperH, p.motionY, dashZ * 0.3 * leaperH);
+			else
+			{
+				p.motionX *= leaperH;
+				p.motionZ *= leaperH;
+			}
 			p.motionY += jumpVelocity(p) * HivelConfig.dashJumpVerticalVelocityMultiplier;
 			d.setIgnoreSlowdown(p, true);
 			slideVelocity = HivelConfig.dashVelocity;
@@ -207,7 +214,8 @@ final class ClientMovement
 			{
 				double yaw = Math.toRadians(p.rotationYaw);
 				double v = slamStored ? HivelConfig.slamStoreDiveVelocity : HivelConfig.slamDiveVelocity;
-				setVel(p, -Math.sin(yaw) * v, jumpVelocity(p) * HivelConfig.slamDiveVerticalVelocityMultiplier, Math.cos(yaw) * v);
+				float leaperH = GokiStatsCompat.getHorizontalJumpMultiplier(p);
+				setVel(p, -Math.sin(yaw) * v * leaperH, jumpVelocity(p) * HivelConfig.slamDiveVerticalVelocityMultiplier, Math.cos(yaw) * v * leaperH);
 				d.setIgnoreSlowdown(p, true);
 				d.sliding = false;
 				PlayerAnims.play(p, slamStored ? PlayerAnims.SLAMSTORE_DIVE : PlayerAnims.SLAM_DIVE, 0);
@@ -247,8 +255,9 @@ final class ClientMovement
 		{
 			if(jumping && !wasJumping && canJump()) //прыжок из слайда
 			{
-				setVel(p, slideX * Math.min(slideVelocity + HivelConfig.slideJumpSpeedBonus, HivelConfig.slideSpeedSoftCap), p.motionY,
-						slideZ * Math.min(slideVelocity + HivelConfig.slideJumpSpeedBonus, HivelConfig.slideSpeedSoftCap));
+				float leaperH = GokiStatsCompat.getHorizontalJumpMultiplier(p);
+				setVel(p, slideX * Math.min(slideVelocity + HivelConfig.slideJumpSpeedBonus, HivelConfig.slideSpeedSoftCap) * leaperH, p.motionY,
+						slideZ * Math.min(slideVelocity + HivelConfig.slideJumpSpeedBonus, HivelConfig.slideSpeedSoftCap) * leaperH);
 				p.motionY += jumpVelocity(p) * HivelConfig.slideJumpVerticalVelocityMultiplier;
 				d.setIgnoreSlowdown(p, true);
 				curSlidePreservationTicks = -1;
@@ -454,8 +463,9 @@ final class ClientMovement
 			vx /= len;
 			vz /= len;
 		}
-		setVel(p, vx * HivelConfig.wallJumpHorizontalVelocity, jumpVelocity(p) * HivelConfig.wallJumpVerticalVelocityMultiplier,
-				vz * HivelConfig.wallJumpHorizontalVelocity);
+		float leaperH = GokiStatsCompat.getHorizontalJumpMultiplier(p);
+		setVel(p, vx * HivelConfig.wallJumpHorizontalVelocity * leaperH, jumpVelocity(p) * HivelConfig.wallJumpVerticalVelocityMultiplier,
+				vz * HivelConfig.wallJumpHorizontalVelocity * leaperH);
 		if(d.slamming && HivelConfig.slamStorage)
 			slamStored = true;
 		if(!p.isCreative())
@@ -477,14 +487,15 @@ final class ClientMovement
 		PotionEffect pe = p.getActivePotionEffect(MobEffects.JUMP_BOOST);
 		if(pe != null)
 			v += 0.1f * (pe.getAmplifier() + 1);
-		return v + 0.1f * Math.max(HivelConfig.jumpBoost, 0);
+		return (v + 0.1f * Math.max(HivelConfig.jumpBoost, 0)) * GokiStatsCompat.getVerticalJumpMultiplier(p);
 	}
 	
 	static void setVel(EntityPlayerSP p, double x, double y, double z)
 	{
-		p.motionX = x;
+		double swim = GokiStatsCompat.getSwimmingMultiplier(p);
+		p.motionX = x * swim;
 		p.motionY = y;
-		p.motionZ = z;
+		p.motionZ = z * swim;
 	}
 	
 	static float slipperiness(EntityPlayerSP p)
