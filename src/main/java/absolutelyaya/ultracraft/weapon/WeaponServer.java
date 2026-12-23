@@ -18,6 +18,7 @@ public class WeaponServer
 		ItemStack st = p.getHeldItemMainhand();
 		ItemRevolver held = st.getItem() instanceof ItemRevolver ? (ItemRevolver)st.getItem() : null;
 		WeaponData d = WeaponData.of(p);
+		d.checkSwap(p);
 		if(d.charging && (held == null || !p.isHandActive()))
 			d.charging = false;
 		d.tickServer(p, held);

@@ -2,7 +2,6 @@ package absolutelyaya.ultracraft.net;
 
 import absolutelyaya.ultracraft.ModItems;
 import absolutelyaya.ultracraft.weapon.ItemRevolver;
-import absolutelyaya.ultracraft.weapon.WeaponData;
 import io.netty.buffer.ByteBuf;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.item.ItemStack;
@@ -40,9 +39,6 @@ public class CycleMsg implements IMessage
 				ItemRevolver next = group.get((Math.max(0, group.indexOf(cur)) + 1) % group.size());
 				p.stopActiveHand();
 				p.inventory.setInventorySlotContents(p.inventory.currentItem, new ItemStack(next));
-				WeaponData d = WeaponData.of(p);
-				d.charging = false;
-				d.setPrimaryCooldown(4);
 			});
 			return null;
 		}

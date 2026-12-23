@@ -46,6 +46,12 @@ public class ItemRevolver extends Item implements IAnimatable, IWeapon
 		setMaxStackSize(1);
 	}
 	
+	@Override
+	public void resetAnimation()
+	{
+		RevolverAnim.reset(this);
+	}
+	
 	//GeckoLib
 	
 	@Override

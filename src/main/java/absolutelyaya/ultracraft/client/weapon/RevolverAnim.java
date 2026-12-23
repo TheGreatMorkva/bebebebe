@@ -39,6 +39,12 @@ public final class RevolverAnim
 		}
 	}
 	
+	/** Револьвер убрали: его анимация (выстрел, зарядка, взвод) не должна продолжиться при возврате. */
+	public static void reset(ItemRevolver item)
+	{
+		request(item, new AnimationBuilder().addAnimation("nothing", true));
+	}
+	
 	public static void onShot(ItemRevolver item)
 	{
 		request(item, new AnimationBuilder().addAnimation(item.alt ? "slabshot" : (toggle ? "shot" : "shot2"), false));

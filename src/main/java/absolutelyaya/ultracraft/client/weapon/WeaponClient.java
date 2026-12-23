@@ -4,10 +4,12 @@ import absolutelyaya.ultracraft.client.ClientInit;
 import absolutelyaya.ultracraft.net.CycleMsg;
 import absolutelyaya.ultracraft.net.FireMsg;
 import absolutelyaya.ultracraft.net.Net;
+import absolutelyaya.ultracraft.weapon.IWeapon;
 import absolutelyaya.ultracraft.weapon.ItemRevolver;
 import absolutelyaya.ultracraft.weapon.WeaponData;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.entity.EntityPlayerSP;
+import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.common.gameevent.TickEvent;
@@ -16,6 +18,8 @@ import net.minecraftforge.fml.common.gameevent.TickEvent;
 public class WeaponClient
 {
 	float recoilBack;
+	Item lastHeld;
+	int lastSlot = -1;
 	
 	@SubscribeEvent
 	public void onTick(TickEvent.ClientTickEvent e)
@@ -29,6 +33,15 @@ public class WeaponClient
 			while(ClientInit.PUNCH.isPressed());
 			while(ClientInit.CYCLE.isPressed());
 			return;
+		}
+		Item held = p.getHeldItemMainhand().getItem();
+		if(held != lastHeld || p.inventory.currentItem != lastSlot)
+		{
+			if(lastHeld != held && lastHeld instanceof IWeapon)
+				((IWeapon)lastHeld).resetAnimation();
+			AimPose.reset();
+			lastHeld = held;
+			lastSlot = p.inventory.currentItem;
 		}
 		WeaponData d = WeaponData.of(p);
 		d.tickClient();

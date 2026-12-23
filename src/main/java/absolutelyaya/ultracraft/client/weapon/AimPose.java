@@ -24,6 +24,11 @@ public final class AimPose
 		recoil += degrees;
 	}
 	
+	static void reset()
+	{
+		recoil = prevRecoil = 0f;
+	}
+	
 	static void tick()
 	{
 		prevRecoil = recoil;

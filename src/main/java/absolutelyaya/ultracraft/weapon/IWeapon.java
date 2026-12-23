@@ -8,4 +8,6 @@ package absolutelyaya.ultracraft.weapon;
  */
 public interface IWeapon
 {
+	/** Клиент: оружие убрали из руки, его анимации нужно сбросить. */
+	default void resetAnimation() {}
 }
