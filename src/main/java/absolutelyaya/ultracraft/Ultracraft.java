@@ -1,7 +1,6 @@
 package absolutelyaya.ultracraft;
 
 import absolutelyaya.ultracraft.client.ClientInit;
-import absolutelyaya.ultracraft.compat.GokiStatsCompat;
 import absolutelyaya.ultracraft.net.Net;
 import absolutelyaya.ultracraft.weapon.EntityThrownCoin;
 import absolutelyaya.ultracraft.weapon.WeaponServer;
@@ -30,7 +29,6 @@ public class Ultracraft
 		Net.init();
 		EntityRegistry.registerModEntity(new ResourceLocation(MODID, "thrown_coin"), EntityThrownCoin.class, "thrown_coin", 0, instance, 64, 1, true);
 		MinecraftForge.EVENT_BUS.register(new HivelEvents());
-		MinecraftForge.EVENT_BUS.register(new GokiStatsCompat());
 		MinecraftForge.EVENT_BUS.register(new WeaponServer());
 		if(e.getSide().isClient())
 			ClientInit.init(e.getModConfigurationDirectory());
