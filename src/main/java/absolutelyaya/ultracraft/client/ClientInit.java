@@ -30,6 +30,12 @@ public class ClientInit
 	public static final String CAT = "key.categories.ultracraft";
 	public static KeyBinding TOGGLE, DASH, SLIDE, PUNCH, CYCLE;
 	
+	/** После postInit ресурсы перезагружаются, поэтому слушатель переводов добавляется здесь (после LanguageManager). */
+	public static void postInit()
+	{
+		((net.minecraft.client.resources.IReloadableResourceManager)Minecraft.getMinecraft().getResourceManager()).registerReloadListener(new LangFix());
+	}
+	
 	public static void init(File configDir)
 	{
 		ClientConfig.load(configDir);

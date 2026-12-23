@@ -7,6 +7,7 @@ import absolutelyaya.ultracraft.weapon.WeaponServer;
 import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.fml.common.event.FMLPostInitializationEvent;
 import net.minecraftforge.fml.common.event.FMLPreInitializationEvent;
 import net.minecraftforge.fml.common.registry.EntityRegistry;
 import software.bernie.geckolib3.GeckoLib;
@@ -31,5 +32,12 @@ public class Ultracraft
 		MinecraftForge.EVENT_BUS.register(new WeaponServer());
 		if(e.getSide().isClient())
 			ClientInit.init(e.getModConfigurationDirectory());
+	}
+	
+	@Mod.EventHandler
+	public void postInit(FMLPostInitializationEvent e)
+	{
+		if(e.getSide().isClient())
+			ClientInit.postInit();
 	}
 }

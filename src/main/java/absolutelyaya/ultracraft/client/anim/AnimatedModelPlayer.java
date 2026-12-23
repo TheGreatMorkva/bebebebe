@@ -18,6 +18,7 @@ public class AnimatedModelPlayer extends ModelPlayer
 	@Override
 	public void setRotationAngles(float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch, float scale, Entity entity)
 	{
+		PlayerAnims.resetPose(this, slim);
 		super.setRotationAngles(limbSwing, limbSwingAmount, ageInTicks, netHeadYaw, headPitch, scale, entity);
 		if(entity instanceof EntityPlayer)
 			PlayerAnims.apply(this, (EntityPlayer)entity, slim);

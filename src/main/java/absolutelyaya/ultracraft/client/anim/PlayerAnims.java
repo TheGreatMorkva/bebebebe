@@ -389,6 +389,30 @@ public class PlayerAnims
 		return new float[]{pos[0], pos[1], pos[2], rot[0], rot[1], rot[2]};
 	}
 	
+	/**
+	 * Возвращает все части модели в исходное положение перед ванильным расчётом позы.
+	 * Ванильный setRotationAngles не перезаписывает часть значений (X ног, X/Z головы и тела, поворот Z головы и тела),
+	 * поэтому после анимации они оставались смещёнными и поза "залипала".
+	 */
+	public static void resetPose(ModelBiped m, boolean slim)
+	{
+		float armY = slim ? 2.5f : 2f;
+		resetPart(m.bipedHead, 0f, 0f, 0f);
+		resetPart(m.bipedBody, 0f, 0f, 0f);
+		resetPart(m.bipedRightArm, -5f, armY, 0f);
+		resetPart(m.bipedLeftArm, 5f, armY, 0f);
+		resetPart(m.bipedRightLeg, -1.9f, 12f, 0.1f);
+		resetPart(m.bipedLeftLeg, 1.9f, 12f, 0.1f);
+	}
+	
+	static void resetPart(ModelRenderer r, float x, float y, float z)
+	{
+		r.rotationPointX = x;
+		r.rotationPointY = y;
+		r.rotationPointZ = z;
+		r.rotateAngleX = r.rotateAngleY = r.rotateAngleZ = 0f;
+	}
+	
 	/** Накладывает анимацию на части модели (вызывается после ванильного setRotationAngles). */
 	public static void apply(ModelBiped m, EntityPlayer p, boolean slim)
 	{

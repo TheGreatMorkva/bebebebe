@@ -10,7 +10,10 @@ import net.minecraftforge.fml.common.network.simpleimpl.IMessage;
 import net.minecraftforge.fml.common.network.simpleimpl.IMessageHandler;
 import net.minecraftforge.fml.common.network.simpleimpl.MessageContext;
 
-/** Клиент -> сервер: переключить вариант револьвера в руке. Состояние (монеты, заряды) хранится у игрока и не теряется. */
+import java.util.ArrayList;
+import java.util.List;
+
+/** Клиент -> сервер: переключить вариант револьвера в руке (в пределах обычных или альтернативных). Состояние (монеты, заряды) хранится у игрока и не теряется. */
 public class CycleMsg implements IMessage
 {
 	@Override
@@ -28,12 +31,13 @@ public class CycleMsg implements IMessage
 			p.getServerWorld().addScheduledTask(() -> {
 				if(!(p.getHeldItemMainhand().getItem() instanceof ItemRevolver))
 					return;
-				ItemRevolver[] all = ModItems.REVOLVERS;
-				int i = 0;
-				for(int j = 0; j < all.length; j++)
-					if(all[j] == p.getHeldItemMainhand().getItem())
-						i = j;
-				ItemRevolver next = all[(i + 1) % all.length];
+				ItemRevolver cur = (ItemRevolver)p.getHeldItemMainhand().getItem();
+				//обычные и альтернативные револьверы - два разных оружия: переключаемся только внутри своей группы
+				List<ItemRevolver> group = new ArrayList<>();
+				for(ItemRevolver r : ModItems.REVOLVERS)
+					if(r.alt == cur.alt)
+						group.add(r);
+				ItemRevolver next = group.get((Math.max(0, group.indexOf(cur)) + 1) % group.size());
 				p.stopActiveHand();
 				p.inventory.setInventorySlotContents(p.inventory.currentItem, new ItemStack(next));
 				WeaponData d = WeaponData.of(p);
