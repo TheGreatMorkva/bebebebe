@@ -4,6 +4,7 @@ import absolutelyaya.ultracraft.HivelData;
 import absolutelyaya.ultracraft.client.anim.PlayerAnims;
 import absolutelyaya.ultracraft.net.Net;
 import absolutelyaya.ultracraft.net.PunchMsg;
+import absolutelyaya.ultracraft.WeaponConfig;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.entity.EntityPlayerSP;
 import net.minecraft.client.renderer.GlStateManager;
@@ -14,7 +15,9 @@ import net.minecraft.entity.IProjectile;
 import net.minecraft.util.EnumHand;
 import net.minecraft.util.EnumHandSide;
 import net.minecraft.util.ResourceLocation;
+import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.MathHelper;
+import net.minecraft.util.math.Vec3d;
 import net.minecraft.util.math.RayTraceResult;
 import net.minecraftforge.client.event.RenderSpecificHandEvent;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
@@ -36,14 +39,44 @@ public class ArmClient
 		boolean flip = p.getPrimaryHand() == EnumHandSide.LEFT;
 		boolean sliding = HivelData.of(p).isSliding();
 		PlayerAnims.play(p, sliding ? (flip ? PlayerAnims.SLIDE_PUNCH_FLIPPED : PlayerAnims.SLIDE_PUNCH) : (flip ? PlayerAnims.PUNCH_FLIPPED : PlayerAnims.PUNCH), 0);
-		RayTraceResult r = mc.objectMouseOver;
 		int id = -1;
-		if(r != null && r.typeOfHit == RayTraceResult.Type.ENTITY && r.entityHit != null && !(r.entityHit instanceof IProjectile))
-			id = r.entityHit.getEntityId();
+		Entity target = rayTracePunchTarget(p, WeaponConfig.feedbackerRange);
+		if(target != null)
+			id = target.getEntityId();
 		Net.CH.sendToServer(new PunchMsg(id, p.motionX, p.motionY, p.motionZ));
 		return true;
 	}
 	
+	/** Расширенный луч удара: выбирает ближайшую сущность перед игроком, но не бьёт сквозь блоки. */
+	static Entity rayTracePunchTarget(EntityPlayerSP player, double range)
+	{
+		Vec3d start = player.getPositionEyes(1f);
+		Vec3d look = player.getLook(1f).normalize();
+		Vec3d end = start.add(look.scale(range));
+		RayTraceResult blockHit = player.world.rayTraceBlocks(start, end, false, true, false);
+		if(blockHit != null && blockHit.typeOfHit == RayTraceResult.Type.BLOCK)
+			end = blockHit.hitVec;
+		AxisAlignedBB search = new AxisAlignedBB(start, end).grow(1.0);
+		Entity best = null;
+		double bestDistance = range * range;
+		for(Entity entity : player.world.getEntitiesWithinAABBExcludingEntity(player, search))
+		{
+			if(!entity.canBeCollidedWith() || entity instanceof IProjectile)
+				continue;
+			AxisAlignedBB bounds = entity.getEntityBoundingBox().grow(entity.getCollisionBorderSize());
+			RayTraceResult hit = bounds.calculateIntercept(start, end);
+			if(hit == null)
+				continue;
+			double distance = start.squareDistanceTo(hit.hitVec);
+			if(distance < bestDistance)
+			{
+				bestDistance = distance;
+				best = entity;
+			}
+		}
+		return best;
+	}
+
 	/** Анимация без удара (бросок монеты). */
 	public static void fakePunch()
 	{

@@ -42,7 +42,7 @@ public final class Feedbacker
 		Vec3d forward = p.getLookVec().normalize();
 		p.swingArm(EnumHand.OFF_HAND);
 		Entity target = targetId >= 0 ? p.world.getEntityByID(targetId) : null;
-		if(target != null && (target == p || target.getDistance(p) > 7 || target instanceof IProjectile || target instanceof EntityFireball ||
+		if(target != null && (target == p || target.getDistance(p) > WeaponConfig.feedbackerRange + 0.75f || target instanceof IProjectile || target instanceof EntityFireball ||
 									  target instanceof EntityThrownCoin || target instanceof EntityItem))
 			target = null;
 		
