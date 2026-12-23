@@ -114,7 +114,7 @@ public class ItemRevolver extends Item implements IAnimatable, IWeapon
 		World w = p.world;
 		w.playSound(null, p.posX, p.posY, p.posZ, SoundEvents.ENTITY_SNOWBALL_THROW, SoundCategory.PLAYERS, 0.3f, 1.75f);
 		Vec3d vel = new Vec3d(vx, vy, vz);
-		if(!(vel.lengthVector() < 10)) //и от NaN
+		if(!(vel.lengthSquared() < 100)) //слишком большая скорость или NaN
 			vel = Vec3d.ZERO;
 		Vec3d look = p.getLookVec().normalize();
 		double f = p.onGround ? 1.75 : 1.275;
