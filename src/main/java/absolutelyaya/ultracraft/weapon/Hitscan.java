@@ -131,7 +131,7 @@ public class Hitscan
 				AxisAlignedBB bb = e instanceof EntityThrownCoin ? ((EntityThrownCoin)e).hitBox() : e.getEntityBoundingBox().grow(0.25);
 				RayTraceResult r = bb.calculateIntercept(cur, to);
 				Vec3d p = r != null ? r.hitVec : (bb.contains(cur) ? cur : null);
-				if(p == null)
+				if(p == null || (!(e instanceof EntityThrownCoin) && behindWall(w, p, e)))
 					continue;
 				double d = cur.squareDistanceTo(p);
 				if(d < bd)
@@ -199,6 +199,18 @@ public class Hitscan
 			res.normal = new EnumNormal(n.getX(), n.getY(), n.getZ());
 		}
 		return res;
+	}
+	
+	/**
+	 * Хитбокс для попаданий расширен на 0.25 и может выступать перед тонкой преградой (стеклянная панель, дверь),
+	 * хотя сама цель стоит за ней. Проверяем путь от точки попадания до ближайшей точки настоящего тела.
+	 */
+	static boolean behindWall(World w, Vec3d at, Entity e)
+	{
+		AxisAlignedBB bb = e.getEntityBoundingBox().grow(-0.05);
+		Vec3d body = new Vec3d(Math.max(bb.minX, Math.min(at.x, bb.maxX)), Math.max(bb.minY, Math.min(at.y, bb.maxY)),
+				Math.max(bb.minZ, Math.min(at.z, bb.maxZ)));
+		return w.rayTraceBlocks(at, body, false, true, false) != null;
 	}
 	
 	void explode(World w, Vec3d at)

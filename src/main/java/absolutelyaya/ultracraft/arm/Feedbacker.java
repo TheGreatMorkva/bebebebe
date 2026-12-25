@@ -79,6 +79,8 @@ public final class Feedbacker
 			if(!(coin || e instanceof IProjectile || e instanceof EntityFireball) || (!coin && PARRIED.containsKey(e) && !WeaponConfig.parryChaining)
 					   || (coin && !((EntityThrownCoin)e).isParriable()))
 				continue;
+			if(!p.canEntityBeSeen(e))
+				continue; //за стеной ни монету, ни снаряд не достать
 			double d = e.getDistance(p);
 			if(d > (coin ? WeaponConfig.coinPunchRange : WeaponConfig.parryRange) + 1)
 				continue;

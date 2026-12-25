@@ -16,6 +16,7 @@ import net.minecraft.util.EnumActionResult;
 import net.minecraft.util.EnumHand;
 import net.minecraft.util.SoundCategory;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.RayTraceResult;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
 import software.bernie.geckolib3.core.IAnimatable;
@@ -119,6 +120,11 @@ public class ItemRevolver extends Item implements IAnimatable, IWeapon
 		Vec3d look = p.getLookVec().normalize();
 		double f = p.onGround ? 1.75 : 1.275;
 		Vec3d pos = new Vec3d(p.posX, p.posY + p.getEyeHeight(), p.posZ).add(look).add(vel.x * f, vel.y * 0.25, vel.z * f);
+		//у самой стены точка броска оказывалась бы за ней
+		Vec3d eye = new Vec3d(p.posX, p.posY + p.getEyeHeight(), p.posZ);
+		RayTraceResult wall = w.rayTraceBlocks(eye, pos, false, true, false);
+		if(wall != null)
+			pos = eye.add(wall.hitVec.subtract(eye).scale(0.8));
 		EntityThrownCoin coin = new EntityThrownCoin(w, p);
 		coin.setPosition(pos.x, pos.y, pos.z);
 		coin.motionX = look.x * 0.6 + vel.x * f;

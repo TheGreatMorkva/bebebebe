@@ -224,7 +224,8 @@ public class EntityThrownCoin extends Entity
 		byte type = source.type == Hitscan.NORMAL ? Hitscan.COIN : source.type;
 		playSound(SoundEvents.ENTITY_EXPERIENCE_ORB_PICKUP, 0.1f, 1.2f + (ricoshot ? 0.05f * amount : 0f));
 		List<EntityThrownCoin> coins = world.getEntitiesWithinAABB(EntityThrownCoin.class, getEntityBoundingBox().grow(16),
-				c -> c != null && !c.isDead && c.isUnused() && c.ticksExisted > 2);
+				c -> c != null && !c.isDead && c.isUnused() && c.ticksExisted > 2
+					   && (c == this || world.rayTraceBlocks(center(), c.center(), false, true, false) == null)); //монеты за стеной не в счёт
 		if(coins.size() > 1 && !splitting)
 		{
 			if(hitTicks == 0)
