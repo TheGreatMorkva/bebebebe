@@ -230,8 +230,12 @@ final class ClientMovement
 			slamTicks = 0;
 			blockVanillaJump = 2;
 		}
-		if(d.slamming && p.collidedVertically && p.motionY < 0) //удар слэма
+		// Удар слэма: motionY после vanilla collision часто уже равен 0,
+		// поэтому не используем его как обязательное условие приземления.
+		if(d.slamming && (p.onGround || (p.collidedVertically && newGrounded)))
 		{
+			// Сила слэма определяется состоянием Ctrl именно в момент удара.
+			strongSlam = slidePressed;
 			d.slamming = false;
 			slamStored = false; //как в оригинале: setSlammingClient(false) сбрасывает хранение
 			slamJumpTimer = HivelConfig.slamJumpWindow;
